@@ -52,3 +52,12 @@ fieldset{border:0;padding:0;margin:12px 0 0}legend{padding:0 0 6px;font-weight:9
 #hoja{top:216px;max-height:calc(100dvh - 324px)}
 .cartel{color:#fff;background:var(--ev,#8b3fd6);border-radius:10px;padding:10px 12px;margin:0 0 12px;font-weight:700}.cartel.claro{color:var(--tinta)}
 @media(max-width:700px){#hoja{top:auto;max-height:62dvh}#suceso{top:calc(124px + env(safe-area-inset-top,0px))}body.hoja #suceso{display:none}}
+
+#carga{position:fixed;inset:0;z-index:9;display:grid;place-content:center;justify-items:center;gap:10px;background:#7cc4f5;transition:opacity .4s,visibility .4s;text-align:center}#carga b{font:400 clamp(38px,11vw,64px)/1 Lilita,sans-serif;color:#fff;-webkit-text-stroke:9px var(--tinta);paint-order:stroke fill}body:not(.cargando) #carga{opacity:0;visibility:hidden;pointer-events:none}
+.pestanas{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:#e9ecf6;border-radius:10px;padding:4px;margin:0 0 12px}.pestanas button{min-height:40px;border:0;border-radius:7px;background:none;font-weight:900}.pestanas button[aria-pressed=true]{background:var(--papel);box-shadow:0 1px 3px #1b1d3340}
+.tipos img{display:block;width:100%;height:76px;object-fit:contain;margin:-2px 0 4px}.tipos button:disabled img{filter:grayscale(1);opacity:.55}
+.fichav{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;text-align:left;padding:4px;border-radius:8px}.fichav:hover{background:#f1f3fa}.pts{text-align:right;flex:none}.pts b{font:400 20px/1 Lilita,sans-serif}.p1,.p2,.p3{border-radius:50%;width:30px;height:30px;line-height:30px;background:#ffc928}.p2{background:#d3d8e4}.p3{background:#e8a56a}
+#hcont em{font-style:normal}.fichav em,.voto em,.chapa{display:inline-block;background:var(--tinta);color:#fff;border-radius:6px;padding:0 7px;font-size:12px;font-weight:900;margin-left:6px;vertical-align:1px}.chapa{margin:0;font-size:14px;padding:2px 9px}
+.oficio{border-top:2px solid #eceef5;padding:12px 0}.oficio h3{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 4px;font-size:21px}.oficio h3 small{font:700 13px Nunito,sans-serif;color:var(--gris)}.oficio>.b1,.oficio>.b2{width:100%}
+.rutina{list-style:none;margin:0 0 10px;padding:0}.rutina li{display:flex;gap:10px;padding:7px 10px;border-radius:8px}.rutina time{width:44px;font-size:14px;line-height:22px}.rutina .ahora{background:#fff0b0}
+@media(min-width:701px) and (max-width:1420px){body.hoja #titular{left:calc(50% + 188px);width:min(calc(100vw - 520px),640px)}}

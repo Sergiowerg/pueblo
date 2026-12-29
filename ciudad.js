@@ -1,6 +1,6 @@
 import * as THREE from "three"; import { MapControls } from "./vendor/MapControls.js";
 import { Bloques, arbol, edificioGeo, ruedaGeo, figura, matriz, PIEZAS } from "./modelos.js"; import { bicho, hayBicho, recuerdoGeo } from "./bichos.js"; import { SUCESOS } from "./sucesos.js";
-import { L, PLAZA, TIPOS, celda, paisaje, arbolEn, juntoAlAgua, barrioDe, aspectoAzar } from "./reglas.js";
+import { L, PLAZA, TIPOS, OFICIOS, rutinaDe, tramoDe, celda, paisaje, arbolEn, juntoAlAgua, barrioDe } from "./reglas.js";
 const K = 4, P = i => (i - 12.5) * K, inv = p => Math.round(p / K + 12.5), clave = (a, b) => a + "," + b;
 
 // Suelo de un barrio: calles, aceras, solares, agua, puentes y montaña
@@ -8,7 +8,7 @@ function suelo(bx, bz) {
   const b = new Bloques(), t = paisaje(bx, bz), cx = P(bx * L + 2.5), cz = P(bz * L + 2.5);
   for (let i = 0; i <= L; i++) for (let k = 0; k <= L; k++) {
     const x = bx * L + i, z = bz * L + k, c = celda(x, z), X = P(x), Z = P(z);
-    if (c === "calle") { b.caja(K, 1.6, K, X, -1.6, Z, "#5b6070"); if (i % L) b.caja(1.3, .03, .16, X, 0, Z, "#fff"); else if (k % L) b.caja(.16, .03, 1.3, X, 0, Z, "#fff"); }
+    if (c === "calle") { b.caja(K, 1.6, K, X, -1.6, Z, "#5b6070"); if (i % L === 1 || !(i % L) && k % L === 1) for (const s of [-1.35, -.45, .45, 1.35]) i % L ? b.caja(1.5, .03, .5, X, 0, Z + s, "#fff") : b.caja(.5, .03, 1.5, X + s, 0, Z, "#fff"); else if (i % L) b.caja(1.3, .03, .16, X, 0, Z, "#fff"); else if (k % L) b.caja(.16, .03, 1.3, X, 0, Z, "#fff"); }
     else if (c === "agua" || c === "puente") {
       b.caja(K, .5, K, X, -1.6, Z, "#2f9fe0"); if ((x * 7 + z * 3) % 4 === 0) b.caja(1.2, .02, .14, X + .5, -1.09, Z - .6, "#9adcff");
       if (c === "puente") { const v = !(i % L); b.caja(K, .3, K, X, -.3, Z, "#a9764a"); for (const s of [-1, 1]) { const px = v ? X + s * 1.85 : X, pz = v ? Z : Z + s * 1.85; b.caja(v ? .2 : K, .18, v ? K : .2, px, .62, pz, "#d9a066"); for (const e of [-1.2, 1.2]) b.caja(.22, .65, .22, v ? px : X + e, 0, v ? Z + e : pz, "#8a5a34"); } }
@@ -18,6 +18,7 @@ function suelo(bx, bz) {
       if (c === "monte") b.caja(4, .06, 4, X, .08, Z, "#7f9a62");
     }
   }
+  if (t !== "monte") for (const [i, k] of [[1, 1], [4, 4], [1, 4], [4, 1]]) if (["solar", "plaza"].includes(celda(bx * L + i, bz * L + k))) { const s = i === 1 ? -1 : 1, X = cx + s * 8.3, Z = cz + (k === 1 ? -8.3 : 8.3); b.caja(.34, .2, .34, X, .1, Z, "#3a3f55").caja(.13, 3, .13, X, .1, Z, "#3a3f55").caja(.8, .1, .13, X + s * .32, 3.05, Z, "#3a3f55").caja(.42, .22, .32, X + s * .6, 2.84, Z, "#fff2c4"); }
   if (t === "monte") { b.tubo(8.4, 5, 5, cx, .1, cz, "#7d8794", 7).tubo(5, 2.4, 4.5, cx, 5.1, cz, "#8f99a6", 7).tubo(2.4, 0, 3.4, cx, 9.6, cz, "#fff", 7).tubo(3, 0, 5, cx + 5, .1, cz + 4.6, "#8f99a6", 6).caja(2, 2.2, .6, cx, .1, cz + 7.6, "#15151c"); for (const [x, z] of [[-6, 6.5], [6.8, -6.5], [-6.8, -5]]) arbol(b, cx + x, cz + z, 1.3); }
   if (t === "plaza") { b.caja(16, .1, 16, cx, .08, cz, "#e9dcc3").caja(5, .5, 5, 0, .1, -2, "#cbbd9f").caja(2.8, 8.5, 2.8, 0, .5, -2, "#efe4cd").caja(3.4, .5, 3.4, 0, 9, -2, "#b8452f").tejado(3.4, 1.8, 3.4, 0, 9.5, -2, "#b8452f"); for (const [x, z] of [[-6.5, -6.5], [6.5, -6.5], [-6.5, 6.5], [6.5, 6.5]]) arbol(b, x, z, 1.5); for (const x of [-4.5, 4.5]) b.caja(2, .15, .6, x, .6, 5, "#b9783f").caja(.15, .5, .5, x - .8, .1, 5, "#444").caja(.15, .5, .5, x + .8, .1, 5, "#444"); }
   return b.geo();
@@ -31,18 +32,19 @@ export function crearCiudad(lienzo, { alTocar, director }) {
   const cam = new THREE.PerspectiveCamera(38, 1, 1, 700), ct = new MapControls(cam, lienzo); Object.assign(ct, { enableDamping: true, dampingFactor: .09, minDistance: 14, maxDistance: 170, maxPolarAngle: 1.2, minPolarAngle: .35, zoomToCursor: true });
   const hemi = new THREE.HemisphereLight("#dff1ff", "#7fae6a", 1.7), sol = new THREE.DirectionalLight("#fff0d4", 2.7), D = new THREE.Vector3(38, 60, 26); sol.castShadow = true; sol.shadow.mapSize.set(movil ? 1536 : 3072, movil ? 1536 : 3072); Object.assign(sol.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 190 }); sol.shadow.normalBias = .06; S.add(hemi, sol, sol.target);
   // El evento del dia tine el mundo: nieve en lo que mira hacia arriba, lava en el asfalto
-  const mundo = { nieve: { value: 0 }, lava: { value: 0 }, reloj: { value: 0 } };
-  const tinte = m => { m.onBeforeCompile = s => { Object.assign(s.uniforms, { uNieve: mundo.nieve, uLava: mundo.lava, uReloj: mundo.reloj });
+  const mundo = { nieve: { value: 0 }, lava: { value: 0 }, reloj: { value: 0 }, noche: { value: 0 } };
+  const tinte = m => { m.onBeforeCompile = s => { Object.assign(s.uniforms, { uNieve: mundo.nieve, uLava: mundo.lava, uReloj: mundo.reloj, uNoche: mundo.noche });
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying float vArriba; varying vec3 vSitio;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvArriba = normal.y; vSitio = (modelMatrix * vec4(position, 1.)).xyz;");
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vArriba; varying vec3 vSitio; uniform float uNieve, uLava, uReloj;")
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vArriba; varying vec3 vSitio; uniform float uNieve, uLava, uReloj, uNoche;")
       .replace("#include <color_fragment>", "#include <color_fragment>\nfloat asf = 1. - smoothstep(.02, .05, distance(vColor.rgb, vec3(.105, .117, .162)));\nfloat ola = .5 + .25 * sin(vSitio.x * .9 + sin(vSitio.z * .7 + uReloj * .6) * 1.8) + .25 * sin(vSitio.z * 1.3 - uReloj * .5 + sin(vSitio.x * 1.1) * 1.5);\ndiffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.55, .03, .0), vec3(1., .38, .02), floor(ola * 4.) / 3.), asf * uLava);\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(.60, .72, .88), step(.5, vArriba) * uNieve);")
-      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * asf * uLava * .9;"); }; return m; };
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * asf * uLava * .9;\nfloat vent = 1. - smoothstep(.03, .08, min(distance(vColor.rgb, vec3(.212, .651, .93)), min(distance(vColor.rgb, vec3(1., .815, .352)), distance(vColor.rgb, vec3(1., .888, .552)))));\ntotalEmissiveRadiance += vec3(1., .66, .24) * vent * uNoche;"); }; return m; };
   const M = tinte(new THREE.MeshLambertMaterial({ vertexColors: true })), MO = tinte(new THREE.MeshLambertMaterial({ vertexColors: true, color: new THREE.Color(2.1, 1.35, .22), emissive: "#5a3c00" })), ML = c => new THREE.MeshLambertMaterial({ color: c }), cubo = new THREE.BoxGeometry(1, 1, 1);
   const malla = (g, m = M) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; return o; };
   const mt = new THREE.Matrix4(), base = new THREE.Matrix4(), qt = new THREE.Quaternion(), e3 = new THREE.Euler(), v3 = new THREE.Vector3(), s3 = new THREE.Vector3(), C = new THREE.Color();
   // mar de nubes bajo el pueblo
   const mar = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), new THREE.MeshBasicMaterial({ color: "#eaf6ff" })); mar.rotation.x = -Math.PI / 2; mar.position.y = -3; S.add(mar);
 
+  let hh = +new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", hour: "2-digit", hourCycle: "h23" }).format(new Date()), mm = 0;
   // reloj de la plaza
   const cl = document.createElement("canvas"); cl.width = 256; cl.height = 128; const cx = cl.getContext("2d"), tex = new THREE.CanvasTexture(cl); tex.colorSpace = THREE.SRGBColorSpace; let hora = "";
   for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.3), new THREE.MeshBasicMaterial({ map: tex })), a = i * Math.PI / 2; m.position.set(Math.sin(a) * 1.43, 7.6, -2 + Math.cos(a) * 1.43); m.rotation.y = a; S.add(m); }
@@ -68,11 +70,12 @@ export function crearCiudad(lienzo, { alTocar, director }) {
   // ---------- edificios ----------
   let oro = null; const polvo = [], ruedas = new Map(), rg = ruedaGeo(), viejo = new Map();
   const danado = d => { const k = d.toFixed(2); if (!viejo.has(k)) { const m = tinte(M.clone()); m.color.setScalar(1 - d * .55); viejo.set(k, m); } return viejo.get(k); };
-  function saca(v) { ocupa.delete(clave(v.e.x, v.e.z)); S.remove(v.m); v.m.geometry.dispose(); const r = ruedas.get(v.e.id); if (r) { v.m.remove(r); ruedas.delete(v.e.id); } bosque(barrioDe(v.e.x), barrioDe(v.e.z)); }
+  const celdas = e => TIPOS[e.tipo].lado === 2 ? [[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, b]) => clave(e.x + a, e.z + b)) : [clave(e.x, e.z)], centro = e => { const d = TIPOS[e.tipo].lado === 2 ? K / 2 : 0; return [P(e.x) + d, P(e.z) + d]; };
+  function saca(v) { celdas(v.e).forEach(k => ocupa.delete(k)); S.remove(v.m); v.m.geometry.dispose(); const r = ruedas.get(v.e.id); if (r) { v.m.remove(r); ruedas.delete(v.e.id); } bosque(barrioDe(v.e.x), barrioDe(v.e.z)); }
   function pon(e, anim = true) {
-    const v = ed.get(e.id); if (v) saca(v); const m = malla(e.tipo === "recuerdo" ? recuerdoGeo(e.estilo) : edificioGeo(e, e.familia && fam.get(e.familia)?.color, e.familia && e.familia === oro)), esc = 1 + .22 * (e.escala ?? 0); m.scale.set(esc, esc, esc); m.position.set(P(e.x), .12, P(e.z)); m.userData.id = e.id;
+    const v = ed.get(e.id); if (v) saca(v); const m = malla(e.tipo === "recuerdo" ? recuerdoGeo(e.estilo) : edificioGeo(e, e.familia && fam.get(e.familia)?.color, e.familia && e.familia === oro)), esc = (1 + .22 * (e.escala ?? 0)) * (TIPOS[e.tipo].lado ?? 1), [ex, ez] = centro(e); m.scale.set(esc, esc, esc); m.position.set(ex, .12, ez); m.userData.id = e.id;
     const d = 1 - e.hp / TIPOS[e.tipo].hp; m.rotation.z = d * .13 * (e.id % 2 ? 1 : -1); if (d > 0) m.material = danado(d); else if (e.oro) m.material = MO; if (e.tipo === "noria") { const r = malla(rg); r.position.set(0, 3.55, 0); m.add(r); ruedas.set(e.id, r); }
-    S.add(m); ed.set(e.id, { e, m, esc, t: anim && !quieto ? 0 : 1 }); ocupa.set(clave(e.x, e.z), e.id); if (anim) { polvareda(P(e.x), P(e.z), "#e9dcc3"); bosque(barrioDe(e.x), barrioDe(e.z)); }
+    S.add(m); ed.set(e.id, { e, m, esc, t: anim && !quieto ? 0 : 1 }); celdas(e).forEach(k => ocupa.set(k, e.id)); if (anim) { polvareda(ex, ez, "#e9dcc3", TIPOS[e.tipo].lado ? 30 : 12); bosque(barrioDe(e.x), barrioDe(e.z)); }
   }
   function quita(id) { const v = ed.get(id); if (!v) return; polvareda(P(v.e.x), P(v.e.z), "#8d8f99", 22); ed.delete(id); saca(v); }
   const repinta = () => { for (const { e } of [...ed.values()]) if (e.familia) pon(e, false); };
@@ -83,14 +86,26 @@ export function crearCiudad(lienzo, { alTocar, director }) {
   const LEO = { piel: "#f2b98c", pelo: "corto", tono: "#5a2e14", ropa: "#ff7a1a", pantalon: "#2f5bd0", extra: "nada" }, nulo = new THREE.Matrix4().makeScale(0, 0, 0);
   // se puede andar por una calle si toca algun barrio abierto
   const anda = (a, b) => { const i = Math.min(a[0], b[0]), j = Math.min(a[1], b[1]); return a[0] !== b[0] ? barrios.has(clave(i, j)) || barrios.has(clave(i, j - 1)) : barrios.has(clave(i, j)) || barrios.has(clave(i - 1, j)); };
-  const cruce = () => { const v = [...barrios.values()], b = v[Math.random() * Math.min(v.length, 25) | 0]; return [b.x + (Math.random() * 2 | 0), b.z + (Math.random() * 2 | 0)]; };
-  const sigue = g => { const o = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(d => [g.b[0] + d[0], g.b[1] + d[1]]).filter(c => anda(g.b, c)), s = o.filter(c => !g.a || c[0] !== g.a[0] || c[1] !== g.a[1]); g.a = g.b; g.b = (s.length ? s : o)[Math.random() * (s.length || o.length) | 0]; g.u = 0; };
+  // A donde le toca ir ahora segun su rutina
+  function destino(v) { const r = rutinaDe(v.id, v.oficio), t = r[tramoDe(r, hh)][1]; if (t === "plaza") return [PLAZA, PLAZA]; let l = [...ed.values()].map(x => x.e).filter(e => e.tipo === t); if (t === "casa") { const m = l.filter(e => e.dueno === v.nombre), f = l.filter(e => v.familia && e.familia === v.familia); l = m.length ? m : f.length ? f : l; } const e = l.length && l[v.id % l.length]; return e ? [barrioDe(e.x), barrioDe(e.z)] : [PLAZA, PLAZA]; }
+  // Por el borde del pueblo se va por la acera de dentro, no por la de las nubes
+  const acera = (g, dx, dz) => { const i = Math.min(g.a[0], g.b[0]), j = Math.min(g.a[1], g.b[1]), mas = barrios.has(clave(i, j)), menos = dx ? barrios.has(clave(i, j - 1)) : barrios.has(clave(i - 1, j)); return mas === menos ? g.lado : (mas ? 1 : -1) * (dx ? -dx : dz); };
+  const lejos = (c, d) => Math.max(0, d[0] - c[0], c[0] - d[0] - 1) + Math.max(0, d[1] - c[1], c[1] - d[1] - 1);
+  // Va hacia alli por las calles y, al llegar, da vueltas a la manzana
+  const sigue = g => { const d = destino(g.v0), o0 = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(d => [g.b[0] + d[0], g.b[1] + d[1]]).filter(c => anda(g.b, c)), m = Math.min(...o0.map(c => lejos(c, d))), o = o0.filter(c => lejos(c, d) === m), s = o.filter(c => !g.a || c[0] !== g.a[0] || c[1] !== g.a[1]); g.a = g.b; g.b = (s.length ? s : o)[Math.random() * (s.length || o.length) | 0]; g.u = 0; };
   const tinta = (i, ps) => { for (let k = 0; k < PIEZAS; k++) im.setColorAt(i * PIEZAS + k, C.set(ps[k]?.[6] ?? "#fff")); };
+  // nombre y oficio encima de cada persona
+  const borraRotulo = g => { if (g.rot) { S.remove(g.rot); g.rot.material.map.dispose(); g.rot.material.dispose(); g.rot = null; } };
+  function rotula(g) {
+    const q = g.nombre + "|" + (g.v0.oficio ?? "") + g.yo; if (g.rq === q) return; borraRotulo(g); g.rq = q; const c = document.createElement("canvas"); c.width = 512; c.height = 128; const x = c.getContext("2d"), o = OFICIOS[g.v0.oficio]?.nombre; x.textAlign = "center"; x.textBaseline = "middle"; x.lineJoin = "round"; x.strokeStyle = "#1b1d33";
+    const pon = (t, f, y, col, w) => { x.font = f; x.lineWidth = w; x.strokeText(t, 256, y); x.fillStyle = col; x.fillText(t, 256, y); }; pon(g.nombre, "900 46px Nunito, sans-serif", o ? 40 : 88, g.yo ? "#ffd21f" : "#fff", 12); if (o) pon(o, "900 34px Nunito, sans-serif", 92, "#ffd21f", 10);
+    const m = new THREE.CanvasTexture(c); m.colorSpace = THREE.SRGBColorSpace; g.rot = new THREE.Sprite(new THREE.SpriteMaterial({ map: m, transparent: true, depthWrite: false, fog: false })); g.rot.scale.set(5.2, 1.3, 1); g.rot.visible = false; S.add(g.rot);
+  }
   function poblar(vecinos, yo) {
-    const l = vecinos.filter(v => v.id !== yo?.id).slice(0, MAX - 15).map(v => ({ v })); if (yo) l.unshift({ v: yo }); let n = 0;
-    for (const f of fam.values()) for (let i = 0; i < Math.min(4, 2 * f.casas) && l.length < MAX; i++) l.push({ n: "f" + f.id + "." + i, c: f.color }); while (l.length < 12) l.push({ n: "n" + n++, c: "#8a92a6" });
+    // Solo gente de verdad: quien pasea por el pueblo es alguien que ha entrado
+    const l = vecinos.filter(v => v.id !== yo?.id).slice(0, MAX - 1); if (yo) l.unshift(yo);
     const prev = new Map(gente.map(g => [g.k, g]));
-    gente = l.map(({ v, n, c }, i) => { const k = v ? "v" + v.id : n; let g = prev.get(k); if (!g) { g = { k, b: cruce(), v: .75 + Math.random() * .6, f: Math.random() * 9, lado: Math.random() < .5 ? 1 : -1, az: aspectoAzar() }; sigue(g); g.u = Math.random(); } g.id = v?.id; g.nombre = v?.nombre; g.yo = !!yo && v === yo; g.ps = figura(v ? v.aspecto : { ...g.az, ropa: c, extra: "nada", piel: g.az.piel === "#8fd46a" ? "#f2b98c" : g.az.piel }); tinta(i, g.ps); return g; });
+    gente = l.map((v, i) => { const k = "v" + v.id; let g = prev.get(k); prev.delete(k); if (!g) { const d = destino(v); g = { k, v0: v, b: [d[0] + (v.id & 1), d[1] + (v.id >> 1 & 1)], v: .75 + Math.random() * .6, f: Math.random() * 9, lado: Math.random() < .5 ? 1 : -1 }; sigue(g); g.u = Math.random(); } g.v0 = v; g.id = v.id; g.nombre = v.nombre; g.yo = v === yo; g.ps = figura(v.aspecto, v.oficio); tinta(i, g.ps); rotula(g); return g; }); for (const g of prev.values()) borraRotulo(g);
     tinta(gente.length, figura(LEO)); im.count = (gente.length + 1) * PIEZAS; im.instanceColor.needsUpdate = true;
   }
   function persona(i, ps, x, y, z, rot, paso, esc, saluda) { base.compose(v3.set(x, y, z), qt.setFromEuler(e3.set(0, rot, 0)), s3.setScalar(esc)); const s = Math.sin(paso) * .7; for (let k = 0; k < PIEZAS; k++) { const p = ps[k]; im.setMatrixAt(i * PIEZAS + k, p ? matriz(p, p[7] === 2 ? (saluda || s) : (p[7] ?? 0) * s, mt).premultiply(base) : nulo); } }
@@ -101,7 +116,7 @@ export function crearCiudad(lienzo, { alTocar, director }) {
   const cur = new THREE.Mesh(new THREE.BoxGeometry(3.9, .25, 3.9), new THREE.MeshBasicMaterial({ color: "#ffd700", transparent: true, opacity: .6 })); cur.visible = false; S.add(cur); const gl = new THREE.BoxGeometry(3.3, .06, 3.3), ml = new THREE.MeshBasicMaterial({ color: "#fff", transparent: true, opacity: .38 });
   let libres = null, modo = null, fant = null; const vale = (x, z) => celda(x, z) === "solar" && abierta(x, z) && !ocupada(x, z) && (modo !== "faro" || juntoAlAgua(x, z));
   function construir(tipo) { modo = tipo; if (fant) { S.remove(fant); fant.geometry.dispose(); fant = null; } cur.visible = false; if (libres) { S.remove(libres); libres.dispose(); libres = null; } if (!tipo) return 0; const l = []; for (const b of barrios.values()) for (let i = 1; i < L; i++) for (let k = 1; k < L; k++) { const x = b.x * L + i, z = b.z * L + k; if (vale(x, z)) l.push([x, z]); } libres = new THREE.InstancedMesh(gl, ml, Math.max(1, l.length)); libres.count = l.length; libres.frustumCulled = false; l.forEach(([x, z], i) => libres.setMatrixAt(i, mt.makeTranslation(P(x), .2, P(z)))); S.add(libres); return l.length; }
-  function marca(x, z) { cur.visible = x != null; if (x == null) return; cur.position.set(P(x), .15, P(z)); if (!modo) return; if (!fant) { fant = new THREE.Mesh(edificioGeo({ id: 1, tipo: modo }), new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: .8 })); S.add(fant); } fant.position.set(P(x), .2, P(z)); }
+  function marca(x, z) { cur.visible = x != null; if (x == null) return; const sel = !modo && ed.get(ocupa.get(clave(x, z))), [sx, sz] = sel ? centro(sel.e) : [P(x), P(z)], sl = sel && TIPOS[sel.e.tipo].lado === 2 ? 2.03 : 1; cur.scale.set(sl, 1, sl); cur.position.set(sx, .15, sz); if (!modo) return; if (!fant) { fant = new THREE.Mesh(edificioGeo({ id: 1, tipo: modo }), new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: .8 })); S.add(fant); } fant.position.set(P(x), .2, P(z)); }
   const ray = new THREE.Raycaster(), pt = new THREE.Vector2(), plano = new THREE.Plane(new THREE.Vector3(0, 1, 0), -.1); let ini = null, W = 0, H = 0;
   const enPantalla = (x, y, z) => { v3.set(x, y, z).project(cam); return [(v3.x + 1) / 2 * W, (1 - v3.y) / 2 * H]; };
   lienzo.addEventListener("pointerdown", e => { ini = e.isPrimary ? [e.clientX, e.clientY, performance.now()] : null; });
@@ -137,12 +152,12 @@ export function crearCiudad(lienzo, { alTocar, director }) {
   const h1 = i => { const s = Math.sin(i * 91.7) * 43758.5; return s - Math.floor(s); };
   let atado = 0, trago = null;
   // Leo cae en el vater, da vueltas, desaparece y vuelve del cielo a la plaza
-  function traga(id) { const v = ed.get(id); if (v) trago = { id, t: 0, x: P(v.e.x), z: P(v.e.z) + .45 * v.esc, k: v.esc }; }
+  function traga(id) { const v = ed.get(id); if (v) trago = { id, t: 0, x: centro(v.e)[0], z: centro(v.e)[1] + .45 * v.esc, k: v.esc }; }
   function pintaLeo(dt, ahora) {
     let x = 0, y = .18, z = 3.6, r = leoGira, s = 2.1;
-    if (trago && quieto) { trago.t += dt; x = trago.x; z = trago.z; y = 1.1 * trago.k; r = 0; s = 1; if (trago.t > 3) trago = null; }   // sin movimiento: solo asoma
-    else if (trago) { const T = trago, a = T.t; T.t += dt; const t = T.t, cae = 1.7 * T.k, u = Math.min(1, t / .6); if (t < 3.4) { x = T.x; z = T.z; y = cae + (1 - u * u) * 9; s = 1.15; }
-      if (t >= .6 && t < 2.4) { const w = (t - .6) / 1.8; r = w * w * 26; x += Math.cos(r) * .45 * (1 - w); z += Math.sin(r) * .45 * (1 - w); y = cae - .2; s = 1.15 * (1 - w); } if (t >= 2.4 && t < 3.4) s = 0; if (t >= 3.4) y = .18 + Math.max(0, 1 - (t - 3.4) / .5) ** 1.5 * 16;
+    if (trago && quieto) { trago.t += dt; x = trago.x; z = trago.z; y = 1.4 * trago.k; r = 0; s = trago.k * .9; if (trago.t > 3) trago = null; }   // sin movimiento: solo asoma
+    else if (trago) { const T = trago, a = T.t; T.t += dt; const t = T.t, cae = 2 * T.k, u = Math.min(1, t / .6); if (t < 3.4) { x = T.x; z = T.z; y = cae + (1 - u * u) * 9; s = T.k; }
+      if (t >= .6 && t < 2.4) { const w = (t - .6) / 1.8; r = w * w * 26; x += Math.cos(r) * .45 * T.k * (1 - w); z += Math.sin(r) * .45 * T.k * (1 - w); y = cae - .2; s = T.k * (1 - w); } if (t >= 2.4 && t < 3.4) s = 0; if (t >= 3.4) y = .18 + Math.max(0, 1 - (t - 3.4) / .5) ** 1.5 * 16;
       if (a < .6 && t >= .6) polvareda(T.x, T.z, "#35b9ee", 26); if (a < 3.9 && t >= 3.9) { polvareda(0, 3.6, "#35b9ee", 16); trago = null; } }
     persona(gente.length, psLeo, x, y, z, r, leoPaso, director?.sinLeo ? 0 : s, -2.6 + Math.sin(ahora / 180) * .3);
   }
@@ -165,17 +180,17 @@ export function crearCiudad(lienzo, { alTocar, director }) {
   const verSuceso = () => { const p = bic ? bic.g.position : v3.set(0, 0, -2); mira([p.x + casaCam[0] * .8, casaCam[1] * .8, p.z + casaCam[2] * .8], [p.x, 0, p.z]); };
   const verYo = () => { const g = gente[0]; if (!g?.yo) return; mira([g.pos[0] + 8, 11, g.pos[1] + 13], [g.pos[0], 0, g.pos[1]]); sigo = true; };
 
-  let previo = performance.now(), noche = 0, reloj = 0, hh = 12, mm = 0; const cielo = new THREE.Color("#7cc4f5"), osc = new THREE.Color("#141a3d"), mc = new THREE.Color("#eaf6ff"), mo = new THREE.Color("#39446e"), hf = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  let previo = performance.now(), noche = 0, reloj = 0; const cielo = new THREE.Color("#7cc4f5"), osc = new THREE.Color("#141a3d"), mc = new THREE.Color("#eaf6ff"), mo = new THREE.Color("#39446e"), hf = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   R.setAnimationLoop(ahora => {
     const dt = Math.min(.25, (ahora - previo) / 1000); previo = ahora; if (document.hidden) return; reloj -= dt; if (reloj <= 0) { reloj = 1; [hh, mm] = hf.format(new Date()).split(":").map(Number); pinta(`${hh}:${String(mm).padStart(2, "0")}`); }
     const susto = bic ? 2.1 : 1, poder = suc && SUCESOS[suc.clave].clase === "poder" ? suc.clave : "", alto = mundo.g, brinco = mundo.lava.value > .3, suave = 1 - Math.exp(-dt * 5);
-    gente.forEach((g, i) => { g.u += dt * g.v * 1.9 * susto / 20; g.f += dt * g.v * 6 * susto; if (g.u >= 1) sigue(g); const dx = g.b[0] - g.a[0], dz = g.b[1] - g.a[1], l = 1.45 * g.lado, x = P(g.a[0] * L) + dx * 20 * g.u + dz * l, z = P(g.a[1] * L) + dz * 20 * g.u - dx * l; g.pos = [x, z]; persona(i, g.ps, x, .02 + (brinco ? Math.abs(Math.sin(g.f)) * 1.1 : 0) + alto * (1.2 + Math.sin(g.f * .3) * .8), z, Math.atan2(dx, dz), g.f, director?.oculta?.(x, z) ? 0 : poder === "crecer" ? 1.2 + (i * 7 % 5) * .28 : 1.05, g.hola > ahora ? -2.6 + Math.sin(ahora / 90) * .4 : 0); if (g.yo) flecha.position.set(x, 3.5 + Math.sin(ahora / 250) * .2, z); }); flecha.visible = !!gente[0]?.yo;
+    gente.forEach((g, i) => { g.u += dt * g.v * 1.9 * susto / 20; g.f += dt * g.v * 6 * susto; if (g.u >= 1) sigue(g); const dx = g.b[0] - g.a[0], dz = g.b[1] - g.a[1], l = 1.45 * acera(g, dx, dz), x = P(g.a[0] * L) + dx * 20 * g.u + dz * l, z = P(g.a[1] * L) + dz * 20 * g.u - dx * l; g.pos = [x, z]; persona(i, g.ps, x, .02 + (brinco ? Math.abs(Math.sin(g.f)) * 1.1 : 0) + alto * (1.2 + Math.sin(g.f * .3) * .8), z, Math.atan2(dx, dz), g.f, director?.oculta?.(x, z) ? 0 : poder === "crecer" ? 1.2 + (i * 7 % 5) * .28 : 1.05, g.hola > ahora ? -2.6 + Math.sin(ahora / 90) * .4 : 0); if (g.rot) { g.rot.position.set(x, 3.25, z); g.rot.visible = !director && Math.hypot(cam.position.x - x, cam.position.y, cam.position.z - z) < 85; } if (g.yo) flecha.position.set(x, 4.6 + Math.sin(ahora / 250) * .2, z); }); flecha.visible = !!gente[0]?.yo;
     pintaLeo(dt, ahora); im.instanceMatrix.needsUpdate = true;
     if (sigo && gente[0]?.pos && !vuelo) { const dx = gente[0].pos[0] - ct.target.x, dz = gente[0].pos[1] - ct.target.z; ct.target.x += dx * suave; ct.target.z += dz * suave; cam.position.x += dx * suave; cam.position.z += dz * suave; }
     if (vuelo) { vuelo.t += dt; const a = v3.copy(vuelo.d).sub(ct.target).multiplyScalar(suave); a.y = 0; ct.target.add(a); if (vuelo.p) cam.position.lerp(vuelo.p, suave); else cam.position.add(a); if (vuelo.t > 1.4) vuelo = null; }
     const tx = Math.max(lim.x0 - 6, Math.min(lim.x1 + 6, ct.target.x)) - ct.target.x, tz = Math.max(lim.z0 - 6, Math.min(lim.z1 + 6, ct.target.z)) - ct.target.z; ct.target.x += tx; ct.target.z += tz; cam.position.x += tx; cam.position.z += tz; ct.target.y = 0; ct.update();
     const sx = Math.round(ct.target.x / 4) * 4, sz = Math.round(ct.target.z / 4) * 4; sol.target.position.set(sx, 0, sz); sol.position.set(sx + D.x, D.y, sz + D.z);
-    const on = ef?.clase === "apagon" ? 1 : (hh >= 21 || hh < 7) ? .62 : 0; noche += (on - noche) * Math.min(1, dt * 1.5); hemi.intensity = 1.7 - noche * 1.15; sol.intensity = 2.7 * (1 - noche * .85); S.background.lerpColors(cieloDe(dt), osc, noche); S.fog.color.copy(S.background); mar.material.color.lerpColors(mc, mo, noche); if (nub) nub.material.emissiveIntensity = .5 * (1 - noche);
+    const on = ef?.clase === "apagon" ? 1 : (hh >= 21 || hh < 7) ? .62 : 0; noche += (on - noche) * Math.min(1, dt * 1.5); mundo.noche.value = ef?.clase === "apagon" ? 0 : noche * 1.5; hemi.intensity = 1.7 - noche * 1.15; sol.intensity = 2.7 * (1 - noche * .85); S.background.lerpColors(cieloDe(dt), osc, noche); S.fog.color.copy(S.background); mar.material.color.lerpColors(mc, mo, noche); if (nub) nub.material.emissiveIntensity = .5 * (1 - noche);
     for (const v of ed.values()) if (v.t < 1) { v.t = Math.min(1, v.t + dt * 2); const u = v.t, k = 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2; v.m.scale.set(v.esc, Math.max(.01, k) * v.esc, v.esc); }
     flota(dt, ahora);
     for (const r of ruedas.values()) r.rotation.z += dt * .5;

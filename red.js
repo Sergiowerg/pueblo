@@ -41,7 +41,7 @@ const elYo = () => { const u = auth.currentUser?.uid; return u ? conYo(mundo.mir
 export async function api(p, d) {
   await espera();
   if (p === "estado") return { ...mundo.mira(j => j.estado(), ahora()), yo: elYo() };
-  if (p === "yo") return { yo: elYo() }; if (p === "diario") return { diario: mundo.mira(j => j.diario(), ahora()) };
+  if (p === "yo") return { yo: elYo() }; if (p === "ranking") return { ranking: mundo.mira(j => j.ranking(), ahora()) }; if (p === "diario") return { diario: mundo.mira(j => j.diario(), ahora()) };
   if (p === "entrar") {
     const tk = String(d.tiktok ?? "").trim().replace(/^@/, ""); if (tk && !/^[\w.]{2,24}$/.test(tk)) throw new Mal("Ese usuario de TikTok no parece válido.");
     mundo.prueba({ u: "nadie", q: "entrar", d: { nombre: d.nombre } }, ahora()); if (!auth.currentUser) await signInAnonymously(auth);

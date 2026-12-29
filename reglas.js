@@ -7,9 +7,9 @@ export const TIPOS = {
   parque: { nombre: "Parque", un: "un parque", nota: "Árboles y estanque", coste: 1, nivel: 1, hp: 2 },
   tienda: { nombre: "Tienda", un: "una tienda", nota: "Con toldo y todo", coste: 1, nivel: 1, hp: 3 },
   granja: { nombre: "Granja", un: "una granja", nota: "Incluye vaca", coste: 1, nivel: 1, hp: 3 },
-  // Ideas de los comentarios de TikTok
-  vater: { nombre: "Váter gigante", un: "un váter gigante", nota: "Idea de un comentario", coste: 2, nivel: 1, hp: 4, idea: true },
-  estatua: { nombre: "Estatua alada", un: "una estatua alada", nota: "Idea de un comentario", coste: 2, nivel: 1, hp: 4, idea: true },
+  // Ideas de los comentarios de TikTok: solo hay una de cada, ocupan 2x2 solares y no se pueden tirar
+  vater: { nombre: "Váter gigante", un: "un váter gigante", nota: "", coste: 0, nivel: 99, hp: 1, lado: 2, idea: true, unico: true, fijo: true },
+  estatua: { nombre: "Estatua alada", un: "una estatua alada", nota: "", coste: 0, nivel: 99, hp: 1, lado: 2, idea: true, unico: true, fijo: true },
   panaderia: { nombre: "Panadería", un: "una panadería", nota: "Donut en el tejado", coste: 1, nivel: 2, hp: 3 },
   piscina: { nombre: "Piscina", un: "una piscina", nota: "Con trampolín", coste: 1, nivel: 2, hp: 2 },
   escuela: { nombre: "Escuela", un: "una escuela", nota: "Nadie ha visto al profe", coste: 2, nivel: 3, hp: 4 },
@@ -19,7 +19,7 @@ export const TIPOS = {
   noria: { nombre: "Noria", un: "una noria", nota: "Gira de verdad", coste: 3, nivel: 5, hp: 4 },
   castillo: { nombre: "Castillo", un: "un castillo", nota: "Cuatro torres", coste: 3, nivel: 6, hp: 6 },
   cohete: { nombre: "Cohete", un: "un cohete", nota: "Nadie sabe adónde va", coste: 3, nivel: 7, hp: 5 },
-  recuerdo: { nombre: "Recuerdo", un: "un recuerdo", nota: "", coste: 0, nivel: 99, hp: 1, oculto: true },
+  recuerdo: { nombre: "Recuerdo", un: "un recuerdo", nota: "", coste: 0, nivel: 99, hp: 1, oculto: true, fijo: true },
 };
 export const NIVELES = [0, 50, 130, 250, 420, 650, 950, 1400, 2000, 3000];
 export const nivelDe = p => NIVELES.findLastIndex(n => p >= n) + 1;
@@ -74,4 +74,26 @@ export function* espiral() {
   yield [PLAZA, PLAZA];
   for (let r = 1; ; r++) { const l = []; for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (Math.max(Math.abs(a), Math.abs(b)) === r) l.push([a, b]); l.sort((p, q) => mod(Math.atan2(p[1], p[0]), 2 * Math.PI) - mod(Math.atan2(q[1], q[0]), 2 * Math.PI)); for (const [a, b] of l) yield [PLAZA + a, PLAZA + b]; }
 }
+
+// ---------- OFICIOS ----------
+// Se eligen votando. Cada persona con oficio puede trabajar una vez al dia sin gastar energia.
+export const OFICIOS = {
+  alcaldia: { nombre: "Alcaldía", plazas: 1, hace: "Convoca una fiesta para todo el pueblo. Su voto al evento de mañana vale por 3.", verbo: "Convocar una fiesta" },
+  consejo: { nombre: "Consejo", plazas: 3, hace: "Ayuda en el evento del día sin gastar energía. Su voto al evento de mañana vale por 2.", verbo: "Ayudar en el evento" },
+  policia: { nombre: "Policía", plazas: 2, hace: "Vigila un edificio: ese día nadie más puede pegarle.", verbo: "Vigilar", en: true },
+  bomberos: { nombre: "Bomberos", plazas: 2, hace: "Deja un edificio dañado como nuevo.", verbo: "Dejarlo como nuevo", en: true },
+  panaderia: { nombre: "Panadería", plazas: 2, hace: "Reparte pan: 1 de energía extra para quien haya entrado hoy.", verbo: "Repartir pan" },
+  jardineria: { nombre: "Jardinería", plazas: 2, hace: "Llena de flores el edificio que quiera.", verbo: "Plantar flores", en: true },
+};
+// ---------- RUTINAS ----------
+// Cada persona tiene la suya desde que llega: sale de su numero, asi que no cambia nunca. El oficio manda en el horario de trabajo.
+const MANANA = [["panaderia", "Desayuna en la panadería"], ["plaza", "Le da los buenos días a Leo"], ["granja", "Da de comer a la vaca"], ["parque", "Sale a correr por el parque"]];
+const TRABAJO = [["tienda", "Atiende en la tienda"], ["granja", "Trabaja en la granja"], ["torre", "Trabaja en la torre"], ["casa", "Trabaja desde casa"]];
+const TARDE = [["parque", "Pasea por el parque"], ["vater", "Hace cola en el váter gigante"], ["estatua", "Se hace fotos con la estatua"], ["plaza", "Cotillea en la plaza"]];
+const OFICIO = { alcaldia: ["plaza", "Atiende a la gente en la plaza"], consejo: ["plaza", "Se reúne con la alcaldía"], policia: ["torre", "Patrulla las calles"], bomberos: ["plaza", "Revisa las mangueras"], panaderia: ["panaderia", "Hornea pan"], jardineria: ["parque", "Cuida las plantas"] };
+export function rutinaDe(id, oficio) {
+  const r = i => ruido(id, 31 + i, 5), de = (l, i) => l[Math.floor(r(i) * l.length)], h = 6 + Math.floor(r(0) * 4), t = 16 + Math.floor(r(1) * 3), n = 21 + Math.floor(r(2) * 3);
+  return [[h, ...de(MANANA, 3)], [h + 2, ...(OFICIO[oficio] ?? de(TRABAJO, 4))], [t, ...de(TARDE, 5)], [n, "casa", "Descansa en casa"]];
+}
+export const tramoDe = (rutina, hora) => { const i = rutina.findLastIndex(([h]) => hora >= h); return i < 0 ? rutina.length - 1 : i; };
 export const NOMBRE_PAISAJE = { rio: "un barrio con río", lago: "un barrio con lago", monte: "una montaña", bosque: "un bosque", llano: "un prado", plaza: "la plaza" };
