@@ -1,0 +1,2 @@
+// Datos publicos del proyecto (no son una clave secreta: quien manda son las reglas de firebase/reglas.json)
+export const FIREBASE = { apiKey: "AIzaSyAautoMjiPGVE_XeAGgw--wKe8Si7KL7GM", authDomain: "en-este-pueblo.firebaseapp.com", projectId: "en-este-pueblo", appId: "1:222465792197:web:19d578c63e46c3eb71f8ac", databaseURL: "https://en-este-pueblo-default-rtdb.europe-west1.firebasedatabase.app" };
