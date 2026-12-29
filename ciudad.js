@@ -135,7 +135,17 @@ export function crearCiudad(lienzo, { alTocar, director }) {
   const salto = (x, z) => { if (bic) brincoA = { x: P(x), z: P(z), t: 0, d: [bic.g.position.x, bic.g.position.z] }; };
   function gana() { const p = bic ? bic.g.position : v3.set(0, 0, 4), x = p.x, z = p.z; for (const c of ["#ff4d5e", "#ffc928", "#35b86b", "#3f6fe0", "#fff"]) polvareda(x, z, c, 14); }
   const h1 = i => { const s = Math.sin(i * 91.7) * 43758.5; return s - Math.floor(s); };
-  let atado = 0;
+  let atado = 0, trago = null;
+  // Leo cae en el vater, da vueltas, desaparece y vuelve del cielo a la plaza
+  function traga(id) { const v = ed.get(id); if (v) trago = { id, t: 0, x: P(v.e.x), z: P(v.e.z) + .45 * v.esc, k: v.esc }; }
+  function pintaLeo(dt, ahora) {
+    let x = 0, y = .18, z = 3.6, r = leoGira, s = 2.1;
+    if (trago && quieto) { trago.t += dt; x = trago.x; z = trago.z; y = 1.1 * trago.k; r = 0; s = 1; if (trago.t > 3) trago = null; }   // sin movimiento: solo asoma
+    else if (trago) { const T = trago, a = T.t; T.t += dt; const t = T.t, cae = 1.7 * T.k, u = Math.min(1, t / .6); if (t < 3.4) { x = T.x; z = T.z; y = cae + (1 - u * u) * 9; s = 1.15; }
+      if (t >= .6 && t < 2.4) { const w = (t - .6) / 1.8; r = w * w * 26; x += Math.cos(r) * .45 * (1 - w); z += Math.sin(r) * .45 * (1 - w); y = cae - .2; s = 1.15 * (1 - w); } if (t >= 2.4 && t < 3.4) s = 0; if (t >= 3.4) y = .18 + Math.max(0, 1 - (t - 3.4) / .5) ** 1.5 * 16;
+      if (a < .6 && t >= .6) polvareda(T.x, T.z, "#35b9ee", 26); if (a < 3.9 && t >= 3.9) { polvareda(0, 3.6, "#35b9ee", 16); trago = null; } }
+    persona(gente.length, psLeo, x, y, z, r, leoPaso, director?.sinLeo ? 0 : s, -2.6 + Math.sin(ahora / 180) * .3);
+  }
   function flota(dt, ahora) {
     const t = Date.now() / 1000 % 5600, k = suc?.clave, f = falta(), va = (v, a) => v + (a - v) * Math.min(1, dt * 1.6); mundo.reloj.value = t % 628;
     mundo.nieve.value = va(mundo.nieve.value, k === "nevada" ? f : 0); mundo.lava.value = va(mundo.lava.value, k === "lava" ? f : 0); mundo.g = va(mundo.g, k === "gravedad" ? f : 0); gol = Math.max(0, gol - dt * 3);
@@ -160,7 +170,7 @@ export function crearCiudad(lienzo, { alTocar, director }) {
     const dt = Math.min(.25, (ahora - previo) / 1000); previo = ahora; if (document.hidden) return; reloj -= dt; if (reloj <= 0) { reloj = 1; [hh, mm] = hf.format(new Date()).split(":").map(Number); pinta(`${hh}:${String(mm).padStart(2, "0")}`); }
     const susto = bic ? 2.1 : 1, poder = suc && SUCESOS[suc.clave].clase === "poder" ? suc.clave : "", alto = mundo.g, brinco = mundo.lava.value > .3, suave = 1 - Math.exp(-dt * 5);
     gente.forEach((g, i) => { g.u += dt * g.v * 1.9 * susto / 20; g.f += dt * g.v * 6 * susto; if (g.u >= 1) sigue(g); const dx = g.b[0] - g.a[0], dz = g.b[1] - g.a[1], l = 1.45 * g.lado, x = P(g.a[0] * L) + dx * 20 * g.u + dz * l, z = P(g.a[1] * L) + dz * 20 * g.u - dx * l; g.pos = [x, z]; persona(i, g.ps, x, .02 + (brinco ? Math.abs(Math.sin(g.f)) * 1.1 : 0) + alto * (1.2 + Math.sin(g.f * .3) * .8), z, Math.atan2(dx, dz), g.f, director?.oculta?.(x, z) ? 0 : poder === "crecer" ? 1.2 + (i * 7 % 5) * .28 : 1.05, g.hola > ahora ? -2.6 + Math.sin(ahora / 90) * .4 : 0); if (g.yo) flecha.position.set(x, 3.5 + Math.sin(ahora / 250) * .2, z); }); flecha.visible = !!gente[0]?.yo;
-    persona(gente.length, psLeo, 0, .18, 3.6, leoGira, leoPaso, director?.sinLeo ? 0 : 2.1, -2.6 + Math.sin(ahora / 180) * .3); im.instanceMatrix.needsUpdate = true;
+    pintaLeo(dt, ahora); im.instanceMatrix.needsUpdate = true;
     if (sigo && gente[0]?.pos && !vuelo) { const dx = gente[0].pos[0] - ct.target.x, dz = gente[0].pos[1] - ct.target.z; ct.target.x += dx * suave; ct.target.z += dz * suave; cam.position.x += dx * suave; cam.position.z += dz * suave; }
     if (vuelo) { vuelo.t += dt; const a = v3.copy(vuelo.d).sub(ct.target).multiplyScalar(suave); a.y = 0; ct.target.add(a); if (vuelo.p) cam.position.lerp(vuelo.p, suave); else cam.position.add(a); if (vuelo.t > 1.4) vuelo = null; }
     const tx = Math.max(lim.x0 - 6, Math.min(lim.x1 + 6, ct.target.x)) - ct.target.x, tz = Math.max(lim.z0 - 6, Math.min(lim.z1 + 6, ct.target.z)) - ct.target.z; ct.target.x += tx; ct.target.z += tz; cam.position.x += tx; cam.position.z += tz; ct.target.y = 0; ct.update();
@@ -178,5 +188,5 @@ export function crearCiudad(lienzo, { alTocar, director }) {
     director?.antes?.(dt, ahora);
     R.render(S, cam);
   });
-  return { S, cam, ct, sol, polvareda, brillos: { mundo, get bicho() { return bic; } }, leo: (g, p = 0) => { leoGira = g; leoPaso = p; }, pon, quita, fam, ed, ocupada, poblar, construir, marca, vale, efecto, vea, inicio, abre, verBarrios, verSuceso, suceso, golpe, salto, gana, verYo, repinta, corona: id => { if (oro !== id) { oro = id; repinta(); } }, saluda: id => { const g = gente.find(g => g.id === id); if (g) g.hola = performance.now() + 2500; }, bosques: () => { for (const b of barrios.values()) bosque(b.x, b.z); }, info: () => ({ ...R.info.render, barrios: barrios.size }), donde: (x, z) => enPantalla(P(x), .2, P(z)), gente: () => gente };
+  return { S, cam, ct, sol, polvareda, brillos: { mundo, get bicho() { return bic; } }, leo: (g, p = 0) => { leoGira = g; leoPaso = p; }, pon, quita, fam, ed, ocupada, poblar, construir, marca, vale, efecto, vea, inicio, abre, verBarrios, verSuceso, suceso, golpe, salto, gana, traga, verYo, repinta, corona: id => { if (oro !== id) { oro = id; repinta(); } }, saluda: id => { const g = gente.find(g => g.id === id); if (g) g.hola = performance.now() + 2500; }, bosques: () => { for (const b of barrios.values()) bosque(b.x, b.z); }, info: () => ({ ...R.info.render, barrios: barrios.size }), donde: (x, z) => enPantalla(P(x), .2, P(z)), gente: () => gente };
 }

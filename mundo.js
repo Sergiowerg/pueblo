@@ -1,7 +1,7 @@
 // El pueblo es una foto (base de datos a una hora) mas la lista de acciones de despues.
 // Cada navegador la repite en orden con el mismo motor: una accion que no cumple las reglas no hace nada en ninguno.
 import { crearJuego, semilla, madrid, Mal } from "./motor.js"; import { abreBase } from "./base.js";
-export const VERSION = 1, PASO = 3e5;   // sube VERSION si cambia el motor; el reloj del pueblo avanza cada 5 minutos
+export const VERSION = 2, PASO = 3e5;   // sube VERSION si cambia el motor; el reloj del pueblo avanza cada 5 minutos
 const dados = s => { let a = semilla(s); return () => { a = a + 0x6d2b79f5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 const antes = (a, b) => a.ts - b.ts || (a.k < b.k ? -1 : a.k > b.k ? 1 : 0);
 
@@ -17,7 +17,7 @@ export function crearMundo({ SQL, foto, emitir = () => {} }) {
     if (dia !== juego.hoy()) { dia = juego.hoy(); if (!mudo) emitir({ nuevodia: true }); }
   }
   function avanza(hasta) { for (let T = (Math.floor(reloj / PASO) + 1) * PASO; T <= hasta; T += PASO) { paso(T); reloj = T; } }
-  const JEFE = { evento: d => ({ log: juego.evento(d.clase).log }), lio: () => ({ log: juego.lio()?.log ?? null }), suceso: d => juego.cambiarSuceso(d.clave), seguidores: d => juego.fijarSeguidores(d), modera: d => juego.modera(d.nombre) };
+  const JEFE = { evento: d => ({ log: juego.evento(d.clase).log }), lio: () => ({ log: juego.lio()?.log ?? null }), suceso: d => juego.cambiarSuceso(d.clave), regalo: d => juego.regala(d), seguidores: d => juego.fijarSeguidores(d), modera: d => juego.modera(d.nombre) };
   // Las reglas de Firebase garantizan quien la manda (u), la hora (ts) y que solo el Estudio use "jefe"
   function ejecuta({ u, q, d }) {
     if (typeof d === "string") try { d = JSON.parse(d); } catch { throw new Mal("Formato no válido."); } if (!d || typeof d !== "object") throw new Mal("Formato no válido.");

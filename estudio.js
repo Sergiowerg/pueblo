@@ -1,4 +1,4 @@
-import { SUCESOS } from "./sucesos.js"; import { estudio } from "./red.js";
+import { SUCESOS } from "./sucesos.js"; import { TIPOS } from "./reglas.js"; import { estudio } from "./red.js";
 const $ = i => document.getElementById(i), f = $("f"), g = $("g");
 const pide = (u, d) => estudio(f.c.value, u, d);
 const dice = t => { $("e").textContent = t; };
@@ -10,5 +10,6 @@ for (const [k, t] of Object.entries({ meteorito: "Meteorito", ovni: "Ovni", donu
 
 async function cambia(d) { const o = await pide(d.lio ? "lio" : "suceso", d); await ver(); return o; }
 for (const [k, S] of Object.entries(SUCESOS)) { const b = document.createElement("button"); b.className = "b2"; b.textContent = S.nombre; b.onclick = async () => { if (!confirm(`¿Cambiar el evento de hoy por «${S.nombre}»? Se pierde lo que lleve la gente.`)) return; try { const o = await cambia({ clave: k }); dice(`Evento ${o.n}: ${S.nombre}.`); } catch (x) { dice(x.message); } }; $("ev").append(b); }
+for (const [k, T] of Object.entries(TIPOS)) if (T.idea) { const b = document.createElement("button"); b.className = "b2"; b.textContent = T.nombre; b.onclick = async () => { try { const o = await pide("regalo", { tipo: k }); await ver(); dice(o.log.texto); } catch (x) { dice(x.message); } }; $("id").append(b); }
 $("lio").onclick = async () => { try { const o = await cambia({ lio: true }); dice(o.log?.texto ?? "Este evento no hace nada por su cuenta, o ya ha terminado."); } catch (x) { dice(x.message); } };
 $("m").onsubmit = async e => { e.preventDefault(); try { await pide("modera", { nombre: e.target.n.value }); e.target.reset(); await ver(); dice("Nombre quitado."); } catch (x) { dice(x.message); } };

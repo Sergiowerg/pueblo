@@ -7,6 +7,9 @@ export const TIPOS = {
   parque: { nombre: "Parque", un: "un parque", nota: "Árboles y estanque", coste: 1, nivel: 1, hp: 2 },
   tienda: { nombre: "Tienda", un: "una tienda", nota: "Con toldo y todo", coste: 1, nivel: 1, hp: 3 },
   granja: { nombre: "Granja", un: "una granja", nota: "Incluye vaca", coste: 1, nivel: 1, hp: 3 },
+  // Ideas de los comentarios de TikTok
+  vater: { nombre: "Váter gigante", un: "un váter gigante", nota: "Idea de un comentario", coste: 2, nivel: 1, hp: 4, idea: true },
+  estatua: { nombre: "Estatua alada", un: "una estatua alada", nota: "Idea de un comentario", coste: 2, nivel: 1, hp: 4, idea: true },
   panaderia: { nombre: "Panadería", un: "una panadería", nota: "Donut en el tejado", coste: 1, nivel: 2, hp: 3 },
   piscina: { nombre: "Piscina", un: "una piscina", nota: "Con trampolín", coste: 1, nivel: 2, hp: 2 },
   escuela: { nombre: "Escuela", un: "una escuela", nota: "Nadie ha visto al profe", coste: 2, nivel: 3, hp: 4 },

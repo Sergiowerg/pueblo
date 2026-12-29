@@ -40,6 +40,7 @@ export function crearJuego({ db, ahora = Date.now, azar = Math.random, emitir = 
   CREATE INDEX IF NOT EXISTS ef ON edificios(familia);
   CREATE TABLE IF NOT EXISTS golpes(dia TEXT, jugador INTEGER, edificio INTEGER, PRIMARY KEY(dia,jugador,edificio));
   CREATE TABLE IF NOT EXISTS saludos(dia TEXT, de INTEGER, a INTEGER, PRIMARY KEY(dia,de,a));
+  CREATE TABLE IF NOT EXISTS cisternas(dia TEXT, jugador INTEGER, PRIMARY KEY(dia,jugador));
   CREATE TABLE IF NOT EXISTS misiones(dia TEXT, jugador INTEGER, clave TEXT, van INTEGER DEFAULT 0, PRIMARY KEY(dia,jugador,clave));
   CREATE TABLE IF NOT EXISTS aportes(semana TEXT, familia INTEGER, puntos INTEGER, PRIMARY KEY(semana,familia));
   CREATE TABLE IF NOT EXISTS retos(dia TEXT PRIMARY KEY, meta INTEGER, van INTEGER DEFAULT 0);
@@ -217,6 +218,12 @@ export function crearJuego({ db, ahora = Date.now, azar = Math.random, emitir = 
       const n = uno("SELECT count(*) n FROM saludos WHERE dia=? AND de=?", hoy(), j.id).n;
       return premia(j, n <= 5 ? 2 : 0, { que: "saludar", a }, { saludo: { de: j.nombre, idDe: j.id, a, nombre: v.nombre } });
     },
+    // una vez al dia, Leo se va por el vater
+    cisterna(j, { id }) {
+      if (casaDe(id).tipo !== "vater") throw new Mal("Eso no tiene cisterna.");
+      if (!run("INSERT OR IGNORE INTO cisternas VALUES(?,?)", hoy(), j.id).changes) throw new Mal("Hoy ya has tirado de la cadena. Mañana, otra vez.");
+      return premia(j, 2, { que: "cisterna" }, { cisterna: id, log: anota("cisterna", j.nombre, `${j.nombre} ha tirado a ${PROTA} por el váter gigante.`, 2) });
+    },
     // pegar al monstruo o arreglar lo que ha cambiado en el pueblo
     ayudar(j) {
       const s = suceso(), S = SUCESOS[s.clave]; if (S.clase === "poder") throw new Mal("Hoy toca usar el poder con un edificio.");
@@ -232,7 +239,7 @@ export function crearJuego({ db, ahora = Date.now, azar = Math.random, emitir = 
       if (![x, z].every(n => Number.isInteger(n) && Math.abs(n) < 1e5) || celda(x, z) !== "solar") throw new Mal("Ahí no cabe.");
       if (!abierto(x, z)) throw new Mal("Ese barrio sigue bajo las nubes.", 403); if (e.tipo === "faro" && !juntoAlAgua(x, z)) throw new Mal("El faro va junto al agua.");
       if (uno("SELECT 1 FROM edificios WHERE x=? AND z=?", x, z)) throw new Mal("Ese solar ya está ocupado.", 409);
-      if (s.clave === "fuerza") { run("UPDATE edificios SET x=?,z=? WHERE id=?", x, z, id); return avanza(j, 5, `${j.nombre} ha levantado ${un} y lo ha puesto en otro sitio.`.replace(/(una \S+) y lo/, "$1 y la"), { edificios: [id] }); }
+      if (s.clave === "fuerza") { run("UPDATE edificios SET x=?,z=? WHERE id=?", x, z, id); return avanza(j, 5, `${j.nombre} ha levantado ${un} y lo ha puesto en otro sitio.`.replace(/(una .+?) y lo/, "$1 y la"), { edificios: [id] }); }
       const n = pon(x, z, e.tipo, j.id, null); run("UPDATE edificios SET escala=?,oro=? WHERE id=?", e.escala, e.oro, n); return avanza(j, 5, `${j.nombre} ha clonado ${un}.`, { edificios: [n] });
     },
     aspecto(j, d) {
@@ -250,6 +257,11 @@ export function crearJuego({ db, ahora = Date.now, azar = Math.random, emitir = 
   const activos = d => uno("SELECT count(DISTINCT quien) n FROM cronica WHERE dia=? AND quien IS NOT NULL", d).n;
   const cerca = l => l.sort((a, b) => Math.hypot(a[0] - 12.5, a[1] - 12.5) - Math.hypot(b[0] - 12.5, b[1] - 12.5))[0];
   const recuerdo = estilo => { const l = cerca(libres()); if (!l) return []; const id = pon(...l, "recuerdo", null, null); run("UPDATE edificios SET estilo=? WHERE id=?", estilo, id); return [edificio(id)]; };
+  // Pone en el pueblo un edificio pedido en los comentarios
+  function regala({ tipo }) {
+    if (!Object.hasOwn(TIPOS, tipo) || !TIPOS[tipo].idea) throw new Mal("Eso no es una idea de los comentarios."); const l = cerca(libres()); if (!l) throw new Mal("No quedan solares libres.");
+    const r = tx(() => ({ edificios: [edificio(pon(...l, tipo, null, null))], idea: l, log: anota("idea", null, `Lo pedisteis en los comentarios y aquí está: ${TIPOS[tipo].un}.`, 5) })); emitir(r); return r;
+  }
   const usos = j => SUCESOS[suceso().clave].clase === "poder" ? USOS - (uno("SELECT veces FROM participa WHERE dia=? AND jugador=?", hoy(), j.id)?.veces ?? 0) : 0;
   const visto = s => ({ dia: s.dia, n: s.n, clave: s.clave, meta: s.meta, van: s.van, fin: s.fin, tragados: JSON.parse(s.tragados).length });
   const despues = k => ORDEN[(ORDEN.indexOf(k) + 1) % ORDEN.length];
@@ -387,5 +399,5 @@ export function crearJuego({ db, ahora = Date.now, azar = Math.random, emitir = 
     run("UPDATE cronica SET texto=replace(texto,?,?)", (j ?? f).nombre, j ? "Vecino " + j.id : "Familia " + f.id); emitir({ nuevodia: true }); return { hecho: true };
   }
   abreDia();
-  return { db, tx, mira, abreDia, modera, tic, lio, cambiarSuceso, suceso: () => visto(suceso()), entrar, jugador, yo, actuar, evento, urna, cerrarUrna, diario, guiones, estado, libres, hoy, expansion, fijarSeguidores, cierra: () => db.close() };
+  return { db, tx, mira, abreDia, modera, tic, lio, cambiarSuceso, suceso: () => visto(suceso()), entrar, jugador, yo, actuar, evento, urna, cerrarUrna, diario, guiones, estado, libres, hoy, expansion, fijarSeguidores, regala, cierra: () => db.close() };
 }
