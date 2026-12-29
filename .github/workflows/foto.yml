@@ -1,4 +1,4 @@
-name: Guardar el pueblo
+name: Guardar el mundo
 on:
   schedule:
     - cron: "7,22,37,52 * * * *"
@@ -17,8 +17,6 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-      - run: node motor/foto.mjs
+      - run: node servidor/foto.mjs
         env:
           CLAVE_MOTOR: ${{ secrets.CLAVE_MOTOR }}
-          TIKTOK_CLAVE: ${{ secrets.TIKTOK_CLAVE }}
-          TIKTOK_SECRETO: ${{ secrets.TIKTOK_SECRETO }}

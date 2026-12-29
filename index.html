@@ -1,19 +1,27 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-GqsWfEjHm73zbHa7lGbVXfv95jxypKuCtjd6kntjIRA='; img-src 'self' data:; connect-src 'self' https://*.firebasedatabase.app wss://*.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'self'"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>En este pueblo</title><meta name="description" content="Un pueblo de bloques que construye y destroza la gente. Lo que hagas hoy sale en el vídeo de mañana."><meta name="theme-color" content="#7cc4f5"><link rel="icon" href="icono.svg"><link rel="stylesheet" href="estilo.css"><script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script><script type="module" src="app.js"></script></head><body class="cargando">
-<div id="carga" role="status"><b>En este pueblo</b><span>Despertando a los vecinos...</span></div>
-<canvas id="ciudad" aria-label="Vista 3D del pueblo"></canvas>
-<header><h1>En este pueblo</h1><p><span id="dia">Día 1</span> <span id="online"></span></p></header>
-<button id="nubes" hidden><span id="nubest"></span><i><b></b></i></button>
-<button id="suceso" hidden><small></small><b></b><i><b></b></i></button>
-<button id="plaza" aria-label="Volver a la plaza"><svg viewBox="0 0 24 24"><path d="M11 1h2v3a8 8 0 0 1 7 7h3v2h-3a8 8 0 0 1-7 7v3h-2v-3a8 8 0 0 1-7-7H1v-2h3a8 8 0 0 1 7-7zm1 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm0 3a3 3 0 1 1 0 6 3 3 0 0 1 0-6z" fill-rule="evenodd"/></svg></button>
-<button id="sonido"><svg viewBox="0 0 24 24"><path d="M3 9h4V7h2V5h2v14H9v-2H7v-2H3z"/><path class="on" d="M14 9h2v6h-2zM18 6h2v12h-2z"/><path class="off" d="M14 9h2v2h-2zM16 11h2v2h-2zM18 9h2v2h-2zM14 13h2v2h-2zM18 13h2v2h-2z"/></svg></button>
-<button id="ayuda" aria-label="Reglas del pueblo">?</button>
-<button id="yo" class="ficha"></button>
-<div id="titular" role="status" aria-live="polite"></div>
-<section id="guia" hidden></section>
-<button id="andar" hidden><svg viewBox="0 0 24 24"><path d="M9 1h6v6H9zM7 8h10v7h-2v8h-2v-7h-2v7H9v-8H7z"/></svg>Andar</button>
-<div id="palanca" aria-hidden="true"><i></i></div><button id="saltar">Saltar</button><button id="mapa">Ver el mapa</button><button id="usa" hidden><kbd>E</kbd><span></span></button>
-<aside id="hoja" hidden><div class="tira"><h2 id="htit"></h2><button id="cierra" aria-label="Cerrar">✕</button></div><div id="hcont"></div></aside>
-<div id="barra" hidden></div>
-<nav id="muelle"><button data-v="construir"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z"/></svg>Construir</button><button data-v="misiones"><svg viewBox="0 0 24 24"><path d="M12 1.5l3.2 6.8 7.3 1-5.3 5.2 1.3 7.4L12 18.3l-6.5 3.6 1.3-7.4L1.5 9.3l7.3-1z"/></svg>Misiones</button><button data-v="vecinos"><svg viewBox="0 0 24 24"><path d="M4 3h6v6H4zM14 3h6v6h-6zM2 11h9v10H2zM13 11h9v10h-9z"/></svg>Vecinos</button><button data-v="votar"><svg viewBox="0 0 24 24"><path d="M7 2h10v7H7zM2 11h20v11H2zm5 2v2h10v-2z" fill-rule="evenodd"/></svg>Votar</button><button data-v="diario"><svg viewBox="0 0 24 24"><path d="M4 2h16v20H4zm3 4v2h10V6zm0 5v2h10v-2zm0 5v2h6v-2z" fill-rule="evenodd"/></svg>Diario</button></nav>
-<dialog id="alta"><form><h2>¿Cómo te llamas en el pueblo?</h2><p>No hace falta correo ni contraseña.</p><label>Nombre<input name="nombre" required minlength="2" maxlength="16" autocomplete="off"></label><label>Tu usuario de TikTok (opcional)<input name="tiktok" maxlength="25" placeholder="@" autocapitalize="off" autocomplete="off"></label><p class="nota">Usa un apodo, no tu nombre completo. Tu nombre lo ve todo el mundo y puede salir en los vídeos. Tu TikTok solo lo vemos nosotros. <a href="privacidad.html" target="_blank">Privacidad</a> · <a href="condiciones.html" target="_blank">Condiciones</a></p><p class="error" role="alert"></p><div class="fila"><button type="button" class="b2" value="no">Solo mirar</button><button class="b1">Entrar al pueblo</button></div></form></dialog>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GqsWfEjHm73zbHa7lGbVXfv95jxypKuCtjd6kntjIRA='; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.firebasedatabase.app wss://*.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'self'"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Mundo Partido</title><meta name="description" content="Dos reinos, un mundo de bloques partido por la mitad. De día construyes, de noche lo conquistas."><meta name="theme-color" content="#1d2233"><link rel="icon" href="icono.svg"><link rel="stylesheet" href="estilo.css"><script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script><script type="module" src="app.js"></script></head><body class="cargando">
+<canvas id="mundo" aria-label="Mundo en 3D"></canvas>
+<div id="carga" role="status"><b>Mundo Partido</b><span>Levantando el mundo...</span></div>
+<main id="menu">
+  <div id="portada"><h1><span>Mundo</span><span>Partido</span></h1><p>Dos reinos, un mundo de bloques. De día construyes. De noche lo conquistas.</p>
+    <div id="acceso"></div>
+    <nav id="opciones"><button data-panel="mapa">Mapa de guerra</button><button data-panel="cron">Crónica</button><button data-panel="rank">Ranking</button><button data-panel="ayuda">Cómo se juega</button><button data-panel="buzon">Buzón de sugerencias</button></nav></div>
+  <div id="reloj" role="status"><small></small><b></b></div>
+  <div id="marcador"><div class="m0"><b></b><span></span></div><div id="balanza"><i></i></div><div class="m1"><b></b><span></span></div></div>
+</main>
+<div id="hud" hidden>
+  <div id="mira" aria-hidden="true"></div>
+  <div id="arriba"><canvas id="mini" width="132" height="132" aria-label="Mapa pequeño"></canvas><div><b id="hzona"></b><span id="hdueno"></span><span id="hhora"></span><span id="hmo"></span></div></div>
+  <div id="toma" hidden><b></b><i><b></b></i><span></span></div>
+  <ol id="sucesos" aria-live="polite"></ol>
+  <nav id="botones"><button data-panel="inv"><kbd>E</kbd>Mochila</button><button data-panel="clase"><kbd>K</kbd>Clase</button><button data-panel="mapa"><kbd>M</kbd>Mapa</button><button data-panel="merc"><kbd>C</kbd>Mercado</button><button data-panel="facc"><kbd>F</kbd>Facción</button><button data-panel="mis"><kbd>J</kbd>Misiones</button><button data-panel="radio"><kbd>R</kbd>Radio</button><button id="amenu"><kbd>P</kbd>Menú</button></nav>
+  <div id="objetivo" hidden><b></b><i><b></b></i></div>
+  <div id="habs" role="toolbar" aria-label="Habilidades" hidden></div><div id="abajo"><ul id="gana" aria-hidden="true"></ul><div id="efectos"></div><div id="vida"><i></i><b></b></div><div id="barra" role="toolbar" aria-label="Barra rápida"></div></div>
+  <div id="vuelo" hidden><span>Velocidad<b></b></span><i><b></b></i><span>Altura<b></b></span></div>
+  <p id="pista" hidden></p>
+  <div id="palanca" aria-hidden="true"><i></i></div><button id="saltar" aria-label="Saltar">Salta</button><button id="usar">Usar</button>
+  <div id="rojo" aria-hidden="true"></div><div id="caido" hidden><b>Has caído</b><span></span></div>
+</div>
+<div id="aviso" role="status" aria-live="assertive"></div>
+<dialog id="panel"><header><nav id="pest"></nav><button id="cierra" aria-label="Cerrar">✕</button></header><div id="pcont"></div></dialog>
+<dialog id="alta"><form><button type="button" class="x" aria-label="Cerrar">✕</button><h2></h2><label>Apodo<input name="n" autocomplete="username" maxlength="14" required placeholder="De 3 a 14 letras"></label><label>Contraseña<input name="c" type="password" minlength="6" maxlength="60" required placeholder="Mínimo 6"></label><div class="nuevo"><fieldset id="bandos"><legend>Elige bando</legend></fieldset><div class="look"><canvas id="cara" width="150" height="200" aria-label="Tu personaje"></canvas><div><span>Piel</span><div data-a="0"></div><span>Pelo</span><div data-a="1"></div><span>Pantalón</span><div data-a="2"></div></div></div><p class="nota">Apunta la contraseña: no pedimos correo, así que no se puede recuperar. No uses una que ya tengas en otra web.</p></div><p class="error" role="alert"></p><button class="grande"></button><button type="button" class="cambia"></button></form></dialog>
 </body></html>
