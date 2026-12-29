@@ -1,0 +1,33 @@
+{
+ "name": "Mundo Partido",
+ "short_name": "Mundo Partido",
+ "description": "Dos reinos, un mundo de bloques partido por la mitad.",
+ "lang": "es",
+ "start_url": "./",
+ "scope": "./",
+ "display": "fullscreen",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ],
+ "orientation": "any",
+ "background_color": "#1d2233",
+ "theme_color": "#1d2233",
+ "icons": [
+  {
+   "src": "icono-180.png",
+   "sizes": "180x180",
+   "type": "image/png"
+  },
+  {
+   "src": "icono-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icono-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}
