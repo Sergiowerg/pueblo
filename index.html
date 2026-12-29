@@ -5,9 +5,13 @@
 <button id="nubes" hidden><span id="nubest"></span><i><b></b></i></button>
 <button id="suceso" hidden><small></small><b></b><i><b></b></i></button>
 <button id="plaza" aria-label="Volver a la plaza"><svg viewBox="0 0 24 24"><path d="M11 1h2v3a8 8 0 0 1 7 7h3v2h-3a8 8 0 0 1-7 7v3h-2v-3a8 8 0 0 1-7-7H1v-2h3a8 8 0 0 1 7-7zm1 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm0 3a3 3 0 1 1 0 6 3 3 0 0 1 0-6z" fill-rule="evenodd"/></svg></button>
+<button id="sonido"><svg viewBox="0 0 24 24"><path d="M3 9h4V7h2V5h2v14H9v-2H7v-2H3z"/><path class="on" d="M14 9h2v6h-2zM18 6h2v12h-2z"/><path class="off" d="M14 9h2v2h-2zM16 11h2v2h-2zM18 9h2v2h-2zM14 13h2v2h-2zM18 13h2v2h-2z"/></svg></button>
 <button id="ayuda" aria-label="Reglas del pueblo">?</button>
 <button id="yo" class="ficha"></button>
 <div id="titular" role="status" aria-live="polite"></div>
+<section id="guia" hidden></section>
+<button id="andar" hidden><svg viewBox="0 0 24 24"><path d="M9 1h6v6H9zM7 8h10v7h-2v8h-2v-7h-2v7H9v-8H7z"/></svg>Andar</button>
+<div id="palanca" aria-hidden="true"><i></i></div><button id="saltar">Saltar</button><button id="mapa">Ver el mapa</button><button id="usa" hidden><kbd>E</kbd><span></span></button>
 <aside id="hoja" hidden><div class="tira"><h2 id="htit"></h2><button id="cierra" aria-label="Cerrar">✕</button></div><div id="hcont"></div></aside>
 <div id="barra" hidden></div>
 <nav id="muelle"><button data-v="construir"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z"/></svg>Construir</button><button data-v="misiones"><svg viewBox="0 0 24 24"><path d="M12 1.5l3.2 6.8 7.3 1-5.3 5.2 1.3 7.4L12 18.3l-6.5 3.6 1.3-7.4L1.5 9.3l7.3-1z"/></svg>Misiones</button><button data-v="vecinos"><svg viewBox="0 0 24 24"><path d="M4 3h6v6H4zM14 3h6v6h-6zM2 11h9v10H2zM13 11h9v10h-9z"/></svg>Vecinos</button><button data-v="votar"><svg viewBox="0 0 24 24"><path d="M7 2h10v7H7zM2 11h20v11H2zm5 2v2h10v-2z" fill-rule="evenodd"/></svg>Votar</button><button data-v="diario"><svg viewBox="0 0 24 24"><path d="M4 2h16v20H4zm3 4v2h10V6zm0 5v2h10v-2zm0 5v2h6v-2z" fill-rule="evenodd"/></svg>Diario</button></nav>

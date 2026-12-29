@@ -1,6 +1,6 @@
 // Los monstruos y lo que deja cada evento. Todo con cajas, mirando hacia +z.
-import * as THREE from "three"; import { Bloques } from "./modelos.js";
-const M = new THREE.MeshLambertMaterial({ vertexColors: true }), pieza = (b, padre, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(b.geo(), M); o.castShadow = o.receiveShadow = true; o.position.set(x, y, z); padre.add(o); return o; };
+import * as THREE from "three"; import { Bloques, pixela } from "./modelos.js";
+const M = pixela(new THREE.MeshLambertMaterial({ vertexColors: true })), pieza = (b, padre, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(b.geo(), M); o.castShadow = o.receiveShadow = true; o.position.set(x, y, z); padre.add(o); return o; };
 const S = Math.sin;
 const BICHOS = {
   // boca: de 0 (cerrada) a 1 (abierta del todo)
