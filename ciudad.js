@@ -28,8 +28,10 @@ function arboles(bx, bz, ocupada) { const b = new Bloques(); for (let i = 1; i <
 export function crearCiudad(lienzo, { alTocar, director }) {
   const movil = matchMedia("(pointer:coarse)").matches, quieto = matchMedia("(prefers-reduced-motion:reduce)").matches;
   const R = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, powerPreference: "high-performance" }); R.setPixelRatio(Math.min(devicePixelRatio, movil ? 1.75 : 2)); R.shadowMap.enabled = true;
-  const S = new THREE.Scene(); S.background = new THREE.Color("#7cc4f5"); S.fog = new THREE.Fog("#7cc4f5", 130, 330);
-  const cam = new THREE.PerspectiveCamera(38, 1, 1, 700), ct = new MapControls(cam, lienzo); Object.assign(ct, { enableDamping: true, dampingFactor: .09, minDistance: 14, maxDistance: 170, maxPolarAngle: 1.2, minPolarAngle: .35, zoomToCursor: true });
+  // Teleobjetivo: la camara mira desde mas lejos y con menos angulo, para que los edificios de los lados no parezcan torcidos (los videos llevan su propia camara)
+  const TELE = director ? 1 : 2.3;
+  const S = new THREE.Scene(); S.background = new THREE.Color("#7cc4f5"); S.fog = new THREE.Fog("#7cc4f5", director ? 130 : 230, director ? 330 : 700);
+  const cam = new THREE.PerspectiveCamera(38, 1, TELE * TELE, 700 * TELE), ct = new MapControls(cam, lienzo); Object.assign(ct, { enableDamping: true, dampingFactor: .09, minDistance: 14 * TELE, maxDistance: 170 * TELE, maxPolarAngle: 1.2, minPolarAngle: .35, zoomToCursor: true });
   const hemi = new THREE.HemisphereLight("#dff1ff", "#7fae6a", 1.7), sol = new THREE.DirectionalLight("#fff0d4", 2.7), D = new THREE.Vector3(38, 60, 26); sol.castShadow = true; sol.shadow.mapSize.set(movil ? 1536 : 3072, movil ? 1536 : 3072); Object.assign(sol.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 190 }); sol.shadow.normalBias = .06; S.add(hemi, sol, sol.target);
   // El evento del dia tine el mundo: nieve en lo que mira hacia arriba, lava en el asfalto
   const mundo = { nieve: { value: 0 }, lava: { value: 0 }, reloj: { value: 0 }, noche: { value: 0 } };
@@ -74,7 +76,7 @@ export function crearCiudad(lienzo, { alTocar, director }) {
   function saca(v) { celdas(v.e).forEach(k => ocupa.delete(k)); S.remove(v.m); v.m.geometry.dispose(); const r = ruedas.get(v.e.id); if (r) { v.m.remove(r); ruedas.delete(v.e.id); } bosque(barrioDe(v.e.x), barrioDe(v.e.z)); }
   function pon(e, anim = true) {
     const v = ed.get(e.id); if (v) saca(v); const m = malla(e.tipo === "recuerdo" ? recuerdoGeo(e.estilo) : edificioGeo(e, e.familia && fam.get(e.familia)?.color, e.familia && e.familia === oro)), esc = (1 + .22 * (e.escala ?? 0)) * (TIPOS[e.tipo].lado ?? 1), [ex, ez] = centro(e); m.scale.set(esc, esc, esc); m.position.set(ex, .12, ez); m.userData.id = e.id;
-    const d = 1 - e.hp / TIPOS[e.tipo].hp; m.rotation.z = d * .13 * (e.id % 2 ? 1 : -1); if (d > 0) m.material = danado(d); else if (e.oro) m.material = MO; if (e.tipo === "noria") { const r = malla(rg); r.position.set(0, 3.55, 0); m.add(r); ruedas.set(e.id, r); }
+    const d = 1 - e.hp / TIPOS[e.tipo].hp; if (d > 0) m.material = danado(d); else if (e.oro) m.material = MO; if (e.tipo === "noria") { const r = malla(rg); r.position.set(0, 3.55, 0); m.add(r); ruedas.set(e.id, r); }
     S.add(m); ed.set(e.id, { e, m, esc, t: anim && !quieto ? 0 : 1 }); celdas(e).forEach(k => ocupa.set(k, e.id)); if (anim) { polvareda(ex, ez, "#e9dcc3", TIPOS[e.tipo].lado ? 30 : 12); bosque(barrioDe(e.x), barrioDe(e.z)); }
   }
   function quita(id) { const v = ed.get(id); if (!v) return; polvareda(P(v.e.x), P(v.e.z), "#8d8f99", 22); ed.delete(id); saca(v); }
@@ -152,15 +154,20 @@ export function crearCiudad(lienzo, { alTocar, director }) {
   const h1 = i => { const s = Math.sin(i * 91.7) * 43758.5; return s - Math.floor(s); };
   let atado = 0, trago = null;
   // Leo cae en el vater, da vueltas, desaparece y vuelve del cielo a la plaza
-  function traga(id) { const v = ed.get(id); if (v) trago = { id, t: 0, x: centro(v.e)[0], z: centro(v.e)[1] + .45 * v.esc, k: v.esc }; }
+  // Si es un vecino, se queda dentro hasta el dia siguiente
+  function dentro(i) { const v = [...ed.values()].find(v => v.e.tipo === "vater"); if (!v) return null; const [x, z] = centro(v.e), a = i * 2.4 + .8, r = i ? .55 * v.esc : 0; return [x + Math.cos(a) * r, 1.55 * v.esc, z + .45 * v.esc + Math.sin(a) * r * .8]; }
+  function traga(id, quien) { const v = ed.get(id); if (v) trago = { quien, id, t: 0, x: centro(v.e)[0], z: centro(v.e)[1] + .45 * v.esc, k: v.esc }; }
   function pintaLeo(dt, ahora) {
     let x = 0, y = .18, z = 3.6, r = leoGira, s = 2.1;
-    if (trago && quieto) { trago.t += dt; x = trago.x; z = trago.z; y = 1.4 * trago.k; r = 0; s = trago.k * .9; if (trago.t > 3) trago = null; }   // sin movimiento: solo asoma
+    if (trago?.quien) { if ((trago.t += dt) > 3.4) trago = null; }
+    else if (trago && quieto) { trago.t += dt; x = trago.x; z = trago.z; y = 1.4 * trago.k; r = 0; s = trago.k * .9; if (trago.t > 3) trago = null; }   // sin movimiento: solo asoma
     else if (trago) { const T = trago, a = T.t; T.t += dt; const t = T.t, cae = 2 * T.k, u = Math.min(1, t / .6); if (t < 3.4) { x = T.x; z = T.z; y = cae + (1 - u * u) * 9; s = T.k; }
       if (t >= .6 && t < 2.4) { const w = (t - .6) / 1.8; r = w * w * 26; x += Math.cos(r) * .45 * T.k * (1 - w); z += Math.sin(r) * .45 * T.k * (1 - w); y = cae - .2; s = T.k * (1 - w); } if (t >= 2.4 && t < 3.4) s = 0; if (t >= 3.4) y = .18 + Math.max(0, 1 - (t - 3.4) / .5) ** 1.5 * 16;
       if (a < .6 && t >= .6) polvareda(T.x, T.z, "#35b9ee", 26); if (a < 3.9 && t >= 3.9) { polvareda(0, 3.6, "#35b9ee", 16); trago = null; } }
     persona(gente.length, psLeo, x, y, z, r, leoPaso, director?.sinLeo ? 0 : s, -2.6 + Math.sin(ahora / 180) * .3);
   }
+  // la caida de un vecino: baja del cielo, da vueltas y asoma dentro de la taza
+  function cayendo(g, d) { if (!trago || trago.quien !== g.id || quieto) return null; const T = trago, t = T.t, s = T.k * .8; if (t < .6) return [T.x, 2 * T.k + (1 - (t / .6) ** 2) * 9, T.z, 0, s]; if (!T.agua) { T.agua = 1; polvareda(T.x, T.z, "#35b9ee", 26); } if (t < 2.4) { const w = (t - .6) / 1.8, r = w * w * 26; return [T.x + Math.cos(r) * .45 * T.k * (1 - w), 2 * T.k - .2, T.z + Math.sin(r) * .45 * T.k * (1 - w), r, s * (1 - w)]; } return t < 2.8 ? [...d, 0, 0] : [...d, 0, 1.05 * Math.min(1, (t - 2.8) / .3)]; }
   function flota(dt, ahora) {
     const t = Date.now() / 1000 % 5600, k = suc?.clave, f = falta(), va = (v, a) => v + (a - v) * Math.min(1, dt * 1.6); mundo.reloj.value = t % 628;
     mundo.nieve.value = va(mundo.nieve.value, k === "nevada" ? f : 0); mundo.lava.value = va(mundo.lava.value, k === "lava" ? f : 0); mundo.g = va(mundo.g, k === "gravedad" ? f : 0); gol = Math.max(0, gol - dt * 3);
@@ -173,18 +180,18 @@ export function crearCiudad(lienzo, { alTocar, director }) {
   }
 
   // ---------- camara ----------
-  const talla = () => { W = innerWidth; H = innerHeight; R.setSize(W, H, false); cam.aspect = W / H; cam.fov = W < H ? 50 : 38; cam.updateProjectionMatrix(); }; addEventListener("resize", talla); talla();
-  const alto = W < H, casaCam = alto ? [16, 32, 38] : [26, 32, 41]; ct.target.set(0, 0, 2); cam.position.set(...casaCam); let vuelo = null, sigo = false; ct.addEventListener("start", () => { vuelo = null; sigo = false; });
+  const talla = () => { W = innerWidth; H = innerHeight; R.setSize(W, H, false); cam.aspect = W / H; cam.fov = 2 * Math.atan(Math.tan((W < H ? 50 : 38) * Math.PI / 360) / TELE) * 180 / Math.PI; cam.updateProjectionMatrix(); }; addEventListener("resize", talla); talla();
+  const alto = W < H, casaCam = (alto ? [16, 32, 36] : [26, 32, 39]).map((v, i) => v * TELE + (i === 2 ? 2 : 0)); ct.target.set(0, 0, 2); cam.position.set(...casaCam); let vuelo = null, sigo = false; ct.addEventListener("start", () => { vuelo = null; sigo = false; });
   const mira = (p, d) => { sigo = false; vuelo = { p: p && new THREE.Vector3(...p), d: new THREE.Vector3(...d), t: 0 }; }, vea = (x, z) => mira(null, [P(x), 0, P(z)]), inicio = () => mira(casaCam, [0, 0, 2]);
   const verBarrios = l => { const m = l.reduce((a, b) => [a[0] + b[0] / l.length, a[1] + b[1] / l.length], [0, 0]), x = P(m[0] * L + 2.5), z = P(m[1] * L + 2.5), k = l.length > 3 ? 1.7 : 1; mira([x + casaCam[0] * k, casaCam[1] * k, z + casaCam[2] * k], [x, 0, z]); };
   const verSuceso = () => { const p = bic ? bic.g.position : v3.set(0, 0, -2); mira([p.x + casaCam[0] * .8, casaCam[1] * .8, p.z + casaCam[2] * .8], [p.x, 0, p.z]); };
-  const verYo = () => { const g = gente[0]; if (!g?.yo) return; mira([g.pos[0] + 8, 11, g.pos[1] + 13], [g.pos[0], 0, g.pos[1]]); sigo = true; };
+  const verYo = () => { const g = gente[0]; if (!g?.yo) return; mira([g.pos[0] + 8 * TELE, 11 * TELE, g.pos[1] + 13 * TELE], [g.pos[0], 0, g.pos[1]]); sigo = true; };
 
   let previo = performance.now(), noche = 0, reloj = 0; const cielo = new THREE.Color("#7cc4f5"), osc = new THREE.Color("#141a3d"), mc = new THREE.Color("#eaf6ff"), mo = new THREE.Color("#39446e"), hf = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   R.setAnimationLoop(ahora => {
     const dt = Math.min(.25, (ahora - previo) / 1000); previo = ahora; if (document.hidden) return; reloj -= dt; if (reloj <= 0) { reloj = 1; [hh, mm] = hf.format(new Date()).split(":").map(Number); pinta(`${hh}:${String(mm).padStart(2, "0")}`); }
     const susto = bic ? 2.1 : 1, poder = suc && SUCESOS[suc.clave].clase === "poder" ? suc.clave : "", alto = mundo.g, brinco = mundo.lava.value > .3, suave = 1 - Math.exp(-dt * 5);
-    gente.forEach((g, i) => { g.u += dt * g.v * 1.9 * susto / 20; g.f += dt * g.v * 6 * susto; if (g.u >= 1) sigue(g); const dx = g.b[0] - g.a[0], dz = g.b[1] - g.a[1], l = 1.45 * acera(g, dx, dz), x = P(g.a[0] * L) + dx * 20 * g.u + dz * l, z = P(g.a[1] * L) + dz * 20 * g.u - dx * l; g.pos = [x, z]; persona(i, g.ps, x, .02 + (brinco ? Math.abs(Math.sin(g.f)) * 1.1 : 0) + alto * (1.2 + Math.sin(g.f * .3) * .8), z, Math.atan2(dx, dz), g.f, director?.oculta?.(x, z) ? 0 : poder === "crecer" ? 1.2 + (i * 7 % 5) * .28 : 1.05, g.hola > ahora ? -2.6 + Math.sin(ahora / 90) * .4 : 0); if (g.rot) { g.rot.position.set(x, 3.25, z); g.rot.visible = !director && Math.hypot(cam.position.x - x, cam.position.y, cam.position.z - z) < 85; } if (g.yo) flecha.position.set(x, 4.6 + Math.sin(ahora / 250) * .2, z); }); flecha.visible = !!gente[0]?.yo;
+    let nd = 0; gente.forEach((g, i) => { const d = g.v0.mojado && dentro(nd); if (d) { nd++; const c = cayendo(g, d) ?? [...d, 0, 1.05]; g.pos = [c[0], c[2]]; persona(i, g.ps, c[0], c[1] + Math.sin(ahora / 500 + i) * .08, c[2], c[3], 0, director ? 0 : c[4], -2.6 + Math.sin(ahora / 160 + i) * .3); if (g.rot) { g.rot.position.set(d[0], d[1] + 3.1 + (nd - 1) % 3 * .9, d[2]); g.rot.visible = !director && Math.hypot(cam.position.x - d[0], cam.position.y, cam.position.z - d[2]) < 85 * TELE; } if (g.yo) flecha.position.set(d[0], d[1] + 4.6, d[2]); return; } g.u += dt * g.v * 1.9 * susto / 20; g.f += dt * g.v * 6 * susto; if (g.u >= 1) sigue(g); const dx = g.b[0] - g.a[0], dz = g.b[1] - g.a[1], l = 1.45 * acera(g, dx, dz), x = P(g.a[0] * L) + dx * 20 * g.u + dz * l, z = P(g.a[1] * L) + dz * 20 * g.u - dx * l; g.pos = [x, z]; persona(i, g.ps, x, .02 + (brinco ? Math.abs(Math.sin(g.f)) * 1.1 : 0) + alto * (1.2 + Math.sin(g.f * .3) * .8), z, Math.atan2(dx, dz), g.f, director?.oculta?.(x, z) ? 0 : poder === "crecer" ? 1.2 + (i * 7 % 5) * .28 : 1.05, g.hola > ahora ? -2.6 + Math.sin(ahora / 90) * .4 : 0); if (g.rot) { g.rot.position.set(x, 3.25, z); g.rot.visible = !director && Math.hypot(cam.position.x - x, cam.position.y, cam.position.z - z) < 85 * TELE; } if (g.yo) flecha.position.set(x, 4.6 + Math.sin(ahora / 250) * .2, z); }); flecha.visible = !!gente[0]?.yo;
     pintaLeo(dt, ahora); im.instanceMatrix.needsUpdate = true;
     if (sigo && gente[0]?.pos && !vuelo) { const dx = gente[0].pos[0] - ct.target.x, dz = gente[0].pos[1] - ct.target.z; ct.target.x += dx * suave; ct.target.z += dz * suave; cam.position.x += dx * suave; cam.position.z += dz * suave; }
     if (vuelo) { vuelo.t += dt; const a = v3.copy(vuelo.d).sub(ct.target).multiplyScalar(suave); a.y = 0; ct.target.add(a); if (vuelo.p) cam.position.lerp(vuelo.p, suave); else cam.position.add(a); if (vuelo.t > 1.4) vuelo = null; }

@@ -1,7 +1,7 @@
 // El pueblo es una foto (base de datos a una hora) mas la lista de acciones de despues.
 // Cada navegador la repite en orden con el mismo motor: una accion que no cumple las reglas no hace nada en ninguno.
 import { crearJuego, semilla, madrid, Mal } from "./motor.js"; import { abreBase } from "./base.js";
-export const VERSION = 3, PASO = 3e5;   // sube VERSION si cambia el motor; el reloj del pueblo avanza cada 5 minutos
+export const VERSION = 4, PASO = 3e5;   // sube VERSION si cambia el motor; el reloj del pueblo avanza cada 5 minutos
 const dados = s => { let a = semilla(s); return () => { a = a + 0x6d2b79f5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 const antes = (a, b) => a.ts - b.ts || (a.k < b.k ? -1 : a.k > b.k ? 1 : 0);
 

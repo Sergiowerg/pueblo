@@ -44,6 +44,7 @@ export function crearJuego({ db, ahora = Date.now, azar = Math.random, emitir = 
   CREATE TABLE IF NOT EXISTS apoyos(votante INTEGER, oficio TEXT, a INTEGER, PRIMARY KEY(votante,oficio));
   CREATE TABLE IF NOT EXISTS cargos(jugador INTEGER PRIMARY KEY, oficio TEXT, desde TEXT);
   CREATE TABLE IF NOT EXISTS trabajos(dia TEXT, jugador INTEGER, PRIMARY KEY(dia,jugador));
+  CREATE TABLE IF NOT EXISTS mojados(dia TEXT, jugador INTEGER, por TEXT, PRIMARY KEY(dia,jugador));
   CREATE TABLE IF NOT EXISTS cisternas(dia TEXT, jugador INTEGER, PRIMARY KEY(dia,jugador));
   CREATE TABLE IF NOT EXISTS misiones(dia TEXT, jugador INTEGER, clave TEXT, van INTEGER DEFAULT 0, PRIMARY KEY(dia,jugador,clave));
   CREATE TABLE IF NOT EXISTS aportes(semana TEXT, familia INTEGER, puntos INTEGER, PRIMARY KEY(semana,familia));
@@ -74,7 +75,9 @@ export function crearJuego({ db, ahora = Date.now, azar = Math.random, emitir = 
   const ED = `SELECT e.id,e.x,e.z,e.tipo,e.hp,e.familia,e.escala,e.oro,e.estilo,e.flores,e.guarda,j.nombre dueno FROM edificios e LEFT JOIN jugadores j ON j.id=e.dueno`;
   const FA = `SELECT f.id,f.nombre,f.color,f.puntos,(SELECT count(*) FROM jugadores j WHERE j.familia=f.id) miembros,(SELECT count(*) FROM edificios e WHERE e.familia=f.id) casas,coalesce((SELECT puntos FROM aportes a WHERE a.familia=f.id AND a.semana=?),0) semana FROM familias f`;
   const edificio = id => uno(ED + " WHERE e.id=?", id), familia = id => uno(FA + " WHERE f.id=?", lunes(hoy()), id);
-  const vecino = j => ({ id: j.id, nombre: j.nombre, familia: j.familia, nivel: nivelDe(j.puntos), oficio: uno("SELECT oficio FROM cargos WHERE jugador=?", j.id)?.oficio ?? null, aspecto: typeof j.aspecto === "string" ? JSON.parse(j.aspecto) : j.aspecto });
+  // a quien tiran por el vater no puede hacer nada hasta el dia siguiente
+  const mojado = id => uno("SELECT por FROM mojados WHERE dia=? AND jugador=?", hoy(), id)?.por ?? null;
+  const vecino = j => ({ id: j.id, nombre: j.nombre, familia: j.familia, nivel: nivelDe(j.puntos), oficio: uno("SELECT oficio FROM cargos WHERE jugador=?", j.id)?.oficio ?? null, aspecto: typeof j.aspecto === "string" ? JSON.parse(j.aspecto) : j.aspecto, mojado: mojado(j.id) });
   function anota(clase, quien, texto, peso = 1) {
     const ts = ahora(), r = run("INSERT INTO cronica(ts,dia,clase,quien,texto,peso) VALUES(?,?,?,?,?,?)", ts, hoy(), clase, quien, texto, peso);
     return { id: Number(r.lastInsertRowid), ts, clase, quien, texto };
@@ -228,10 +231,15 @@ export function crearJuego({ db, ahora = Date.now, azar = Math.random, emitir = 
       const n = uno("SELECT count(*) n FROM saludos WHERE dia=? AND de=?", hoy(), j.id).n;
       return premia(j, n <= 5 ? 2 : 0, { que: "saludar", a }, { saludo: { de: j.nombre, idDe: j.id, a, nombre: v.nombre } });
     },
-    // una vez al dia, Leo se va por el vater
-    cisterna(j, { id }) {
+    // una vez al dia, Leo o cualquier vecino se va por el vater
+    cisterna(j, { id, a }) {
       if (casaDe(id).tipo !== "vater") throw new Mal("Eso no tiene cisterna.");
       if (!run("INSERT OR IGNORE INTO cisternas VALUES(?,?)", hoy(), j.id).changes) throw new Mal("Hoy ya has tirado de la cadena. Mañana, otra vez.");
+      if (a) {
+        if (a === j.id) throw new Mal("No te tires a ti."); const v = Number.isInteger(a) && uno("SELECT * FROM jugadores WHERE id=?", a); if (!v) throw new Mal("Ese vecino ya no está.", 404);
+        if (!run("INSERT OR IGNORE INTO mojados VALUES(?,?,?)", hoy(), a, j.nombre).changes) throw new Mal(`Hoy ya han tirado a ${v.nombre}.`);
+        return premia(j, 2, { que: "cisterna" }, { cisterna: id, tirado: a, vecinos: [vecino(v)], log: anota("cisterna", j.nombre, `${j.nombre} ha tirado a ${v.nombre} por el váter gigante. Hoy ya no puede hacer nada.`, 3) });
+      }
       return premia(j, 2, { que: "cisterna" }, { cisterna: id, log: anota("cisterna", j.nombre, `${j.nombre} ha tirado a ${PROTA} por el váter gigante.`, 2) });
     },
     // pegar al monstruo o arreglar lo que ha cambiado en el pueblo
@@ -284,6 +292,7 @@ export function crearJuego({ db, ahora = Date.now, azar = Math.random, emitir = 
   };
   function actuar(j, que, datos) {
     if (!Object.hasOwn(acciones, que)) throw new Mal("Acción desconocida.", 404);
+    const por = mojado(j.id); if (por) throw new Mal(`${por} te ha tirado por el váter. Hoy no puedes hacer nada. Vuelve mañana.`);
     const antes = { ...j }; let r; try { r = tx(() => acciones[que](j, datos ?? {})); } catch (e) { Object.assign(j, antes); throw e; }
     const { priv, ...pub } = r; emitir(pub); return { yo: yo(j), ...pub, ...priv };
   }

@@ -61,3 +61,4 @@ fieldset{border:0;padding:0;margin:12px 0 0}legend{padding:0 0 6px;font-weight:9
 .oficio{border-top:2px solid #eceef5;padding:12px 0}.oficio h3{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 4px;font-size:21px}.oficio h3 small{font:700 13px Nunito,sans-serif;color:var(--gris)}.oficio>.b1,.oficio>.b2{width:100%}
 .rutina{list-style:none;margin:0 0 10px;padding:0}.rutina li{display:flex;gap:10px;padding:7px 10px;border-radius:8px}.rutina time{width:44px;font-size:14px;line-height:22px}.rutina .ahora{background:#fff0b0}
 @media(min-width:701px) and (max-width:1420px){body.hoja #titular{left:calc(50% + 188px);width:min(calc(100vw - 520px),640px)}}
+.victimas{display:grid;gap:8px}.victimas button{width:100%}.aviso{background:#ffe0e0;border-radius:8px;padding:9px 12px;font-weight:900}
