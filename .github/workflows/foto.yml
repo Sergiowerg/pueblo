@@ -20,3 +20,5 @@ jobs:
       - run: node motor/foto.mjs
         env:
           CLAVE_MOTOR: ${{ secrets.CLAVE_MOTOR }}
+          TIKTOK_CLAVE: ${{ secrets.TIKTOK_CLAVE }}
+          TIKTOK_SECRETO: ${{ secrets.TIKTOK_SECRETO }}
